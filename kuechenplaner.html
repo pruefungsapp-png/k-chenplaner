@@ -1,0 +1,1292 @@
+<meta charset="utf-8">
+<title>K&#xfc;chenplaner Schmiedeweg</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Werkzeugleiste oben, links Katalog, Mitte ma\0000dfst\0000e4blicher Grundriss (cm), rechts Eigenschaften/Kosten; mobil: Grundriss + Bottom-Sheets */
+:root{
+  --bg:#eef0ee; --paper:#fbfbf9; --panel:#ffffff; --fg:#1d2422; --muted:#5d6864; --line:#d5dbd8; --line-strong:#9aa6a1;
+  --accent:#1f6f66; --accent-fg:#ffffff; --accent-soft:#dcefeb;
+  --wall:#36403d; --window:#9fd0e6; --door:#7a8783; --grid:#e3e7e5; --grid-major:#ccd3d0;
+  --c-base:#d9b98c; --c-wall:#8fa9c7; --c-tall:#9db38a; --c-appl:#b9c0c4; --c-top:#7d746a; --c-hwr:#7fc0b6; --c-table:#c9a47a; --c-billy:#f2f2ef; --c-living:#d7aea6; --c-sleep:#c4b5dc; --c-bath:#a7d0e2; --c-misc:#c8b7d6;
+  --warn:#c2410c; --ok:#2f7d4a; --sel:#e0661b;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --paper:#1b2220; --panel:#1f2725; --fg:#e6ece9; --muted:#9aa8a3; --line:#33403c; --line-strong:#56655f;
+  --accent:#4fb3a6; --accent-fg:#06201c; --accent-soft:#1d3a36;
+  --wall:#c9d3cf; --window:#3e7f9c; --door:#8b9893; --grid:#222b28; --grid-major:#2c3733;
+  --c-base:#a5845a; --c-wall:#5b7799; --c-tall:#6f8a5c; --c-appl:#7b858a; --c-top:#5d554c; --c-hwr:#3f8f84; --c-table:#9c7a52; --c-billy:#d9d9d4; --c-living:#9c706a; --c-sleep:#776699; --c-bath:#4c8299; --c-misc:#8c7aa0;
+  --warn:#fb8c4e; --ok:#5fcf86; --sel:#ff9a52; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --paper:#1b2220; --panel:#1f2725; --fg:#e6ece9; --muted:#9aa8a3; --line:#33403c; --line-strong:#56655f;
+  --accent:#4fb3a6; --accent-fg:#06201c; --accent-soft:#1d3a36;
+  --wall:#c9d3cf; --window:#3e7f9c; --door:#8b9893; --grid:#222b28; --grid-major:#2c3733;
+  --c-base:#a5845a; --c-wall:#5b7799; --c-tall:#6f8a5c; --c-appl:#7b858a; --c-top:#5d554c; --c-hwr:#3f8f84; --c-table:#9c7a52; --c-billy:#d9d9d4; --c-living:#9c706a; --c-sleep:#776699; --c-bath:#4c8299; --c-misc:#8c7aa0;
+  --warn:#fb8c4e; --ok:#5fcf86; --sel:#ff9a52; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);height:100%}
+header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:.01em;margin-right:4px;white-space:nowrap}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.sel{height:36px;border:1px solid var(--line);background:var(--paper);border-radius:var(--r);padding:0 8px;min-width:0;max-width:100%}
+.btn{height:36px;border:1px solid var(--line);background:var(--paper);border-radius:var(--r);padding:0 12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--line-strong)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.danger{color:var(--warn)}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn:disabled{opacity:.45;cursor:default}
+.grow{flex:1}
+.status{font-size:12px;color:var(--muted);white-space:nowrap}
+.status b{font-weight:600;color:var(--fg)}
+main.work{display:grid;grid-template-columns:270px minmax(0,1fr) 350px;min-height:0}
+aside{background:var(--panel);min-height:0;overflow:auto}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.stage{position:relative;min-width:0;min-height:0;background:var(--paper)}
+svg#plan{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.overlay{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
+.ov-tl{left:10px;top:10px;max-width:calc(100% - 20px)}
+.ov-tr{right:10px;top:10px;flex-direction:column}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+.chip b{color:var(--fg);font-family:var(--mono);font-weight:500}
+.chip.warn{color:var(--warn);border-color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+.seg button{border:0;background:transparent;height:32px;padding:0 10px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+/* Katalog */
+.lib-head{padding:12px 14px 8px;position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:1px solid var(--line)}
+.lib-head input{width:100%;height:34px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:0 10px}
+.cat{border-bottom:1px solid var(--line)}
+.cat>summary{list-style:none;padding:10px 14px;font-weight:600;display:flex;align-items:center;gap:8px;cursor:pointer}
+.cat>summary::-webkit-details-marker{display:none}
+.cat>summary .sw{width:12px;height:12px;border-radius:3px;border:1px solid var(--line-strong)}
+.cat>summary .n{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
+.lib-items{display:grid;gap:2px;padding:0 8px 10px}
+.lib-item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1px solid transparent;background:transparent;border-radius:6px;padding:7px 8px}
+.lib-item:hover{background:var(--accent-soft)}
+.lib-item .nm{font-weight:500}
+.lib-item .dm{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.lib-item .pr{font-family:var(--mono);font-size:12px;color:var(--muted);grid-row:1/3;grid-column:2;align-self:center}
+/* Rechte Spalte */
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+.tabs button{flex:1;height:42px;border:0;background:transparent;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pane{padding:14px;display:grid;gap:14px;align-content:start;overflow:auto;min-height:0;flex:1}
+.empty{color:var(--muted);line-height:1.5}
+.empty strong{color:var(--fg)}
+.field{display:grid;gap:4px}
+.field>label,.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.field input[type=number],.field input[type=text],.field select{height:36px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:0 10px;width:100%;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>.field{flex:1;min-width:90px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 9px;font-family:var(--mono);font-size:12px}
+.chips button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.check{display:flex;gap:8px;align-items:center}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.item-title{font-size:17px;font-weight:700;line-height:1.25;text-wrap:balance}
+.item-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.price-big{font-family:var(--mono);font-size:20px;font-weight:500}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.warnbox{border:1px solid var(--warn);color:var(--warn);border-radius:var(--r);padding:8px 10px;font-size:12px}
+table.cost{width:100%;border-collapse:collapse;font-size:13px}
+table.cost td,table.cost th{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cost th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+table.cost td.num,table.cost th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cost tr.grp td{font-weight:600;padding-top:12px;border-bottom-color:var(--line-strong)}
+table.cost tr.sum td{font-weight:700;font-size:15px;border-bottom:0}
+table.cost tr.own td{color:var(--muted)}
+.tot{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline;background:var(--accent-soft);border-radius:var(--r);padding:12px}
+.tot .big{font-family:var(--mono);font-size:22px;font-weight:600}
+.tot .sm{font-family:var(--mono);color:var(--muted)}
+/* Mobile */
+.mnav{display:none}
+.sheet-close{display:none}
+@media (max-width: 999px){
+  main.work{grid-template-columns:minmax(0,1fr)}
+  aside.left,aside.right{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));max-height:62%;z-index:30;border:0;border-top:1px solid var(--line-strong);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);display:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  aside.open{display:flex !important;flex-direction:column}
+  aside.left.open{display:block !important}
+  .sheet-close{display:inline-flex;position:absolute;right:10px;top:8px;z-index:2}
+  .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);background:var(--panel);border-top:1px solid var(--line);z-index:31}
+  .mnav button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted)}
+  .mnav button[aria-pressed="true"]{color:var(--accent);font-weight:600}
+  .mnav svg{width:22px;height:22px}
+  .app{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+  .hide-m{display:none !important}
+  .brand small{display:none}
+}
+@media (max-width: 520px){ .status{display:none} header.bar .sel{flex:1 1 40%} }
+/* Dialog */
+dialog{border:1px solid var(--line-strong);border-radius:12px;background:var(--panel);color:var(--fg);padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dlg-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.dlg-h h2{font-size:16px;margin:0;flex:1}
+.dlg-b{padding:14px;display:grid;gap:12px;overflow:auto}
+.tblwrap{overflow-x:auto}
+table.prices{border-collapse:collapse;font-size:13px;min-width:560px;width:100%}
+table.prices td,table.prices th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+table.prices input{width:76px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:0 6px;font-family:var(--mono);text-align:right}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+.menu-list{display:grid;gap:8px}
+.menu-list .btn{justify-content:flex-start;height:40px}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand">K&#xfc;chenplaner<small>Schmiedeweg 9 / 9a &#xb7; EG</small></div>
+    <select id="roomSel" class="sel" aria-label="Raum"></select>
+    <select id="varSel" class="sel" aria-label="Variante"></select>
+    <button class="btn icon" id="undoBtn" title="R&#xfc;ckg&#xe4;ngig" aria-label="R&#xfc;ckg&#xe4;ngig"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="btn icon" id="redoBtn" title="Wiederholen" aria-label="Wiederholen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button class="btn" id="menuBtn">Projekt</button>
+    <span class="grow hide-m"></span>
+    <span class="status" id="saveStatus">L&#xe4;dt &#x2026;</span>
+  </header>
+  <main class="work">
+    <aside class="left" id="libPanel" aria-label="M&#xf6;belkatalog">
+      <button class="btn icon sheet-close" data-close="lib" aria-label="Schlie&#xdf;en">&#x2715;</button>
+      <div class="lib-head"><input id="libSearch" type="search" placeholder="Suchen: Eckschrank, Sp&#xfc;le, BILLY &#x2026;" aria-label="Katalog durchsuchen"></div>
+      <div id="lib"></div>
+    </aside>
+    <section class="stage" id="stage">
+      <svg id="plan" aria-label="Grundriss"></svg>
+      <div class="overlay ov-tl" id="roomInfo"></div>
+      <div class="overlay ov-tr">
+        <button class="btn icon" id="zIn" aria-label="Vergr&#xf6;&#xdf;ern">+</button>
+        <button class="btn icon" id="zOut" aria-label="Verkleinern">&#x2212;</button>
+        <button class="btn icon" id="zFit" aria-label="Einpassen" title="Einpassen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </section>
+    <aside class="right" id="sidePanel">
+      <button class="btn icon sheet-close" data-close="side" aria-label="Schlie&#xdf;en">&#x2715;</button>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabProps" aria-selected="true">Element</button>
+        <button role="tab" id="tabCost" aria-selected="false">Kosten</button>
+      </div>
+      <div class="pane" id="propsPane"></div>
+      <div class="pane" id="costPane" hidden></div>
+    </aside>
+  </main>
+  <nav class="mnav" aria-label="Ansicht">
+    <button id="mLib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Hinzuf&#xfc;gen</button>
+    <button id="mProps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16"/></svg>Element</button>
+    <button id="mCost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 6a7 7 0 1 0 0 12"/><path d="M4 10h9M4 14h9"/></svg>Kosten</button>
+    <button id="mPlan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 12h9v9"/></svg>Plan</button>
+  </nav>
+</div>
+
+<dialog id="menuDlg">
+  <div class="dlg-h"><h2>Projekt</h2><button class="btn icon" data-dlgclose aria-label="Schlie&#xdf;en">&#x2715;</button></div>
+  <div class="dlg-b" id="menuBody"></div>
+</dialog>
+<dialog id="priceDlg">
+  <div class="dlg-h"><h2>Preise anpassen (EUR, inkl. MwSt.)</h2><button class="btn" id="priceReset">Standard</button><button class="btn icon" data-dlgclose aria-label="Schlie&#xdf;en">&#x2715;</button></div>
+  <div class="dlg-b" id="priceBody"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ====================================================================
+   Grundrisse \u2013 ein gemeinsames Koordinatensystem je Haus (cm, Innenma\u00dfe).
+   Werte aus den Baupl\u00e4nen 1:100 abgelesen (\u00b15 cm) \u2013 bitte vor Ort nachmessen.
+   Bereiche (K\u00fcche, HW, Diele, Wohnen) sind Ausschnitte desselben Grundrisses.
+   ==================================================================== */
+const T = 24; // Wanddicke Anbau
+const Rct = (x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const r1 = v=>Math.round(v*10)/10;
+/* Umrechnung Plan-Pixel (Scan 300 dpi, Ma\u00dfstab 1:100) in cm. Ursprung = Innenecke Anbau oben links (EG).
+   cB: Bestand KG/EG (Bauantrag 2002, Blatt 1+2), cD: Bestand DG (Blatt 3). */
+const cB=(x,y)=>[r1((x+380-1530)/0.7958), r1((y+560-455)/0.7958)];
+const cD=(x,y)=>[r1((330+x/0.6668+5-1530)/0.7958), r1((520+y/0.6668-7-455)/0.7958)];
+const PR=(c,x1,y1,x2,y2)=>{const a=c(x1,y1),b=c(x2,y2); return [[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]]};
+const PP=(c,pts)=>pts.map(p=>c(p[0],p[1]));
+const WN=(c,x1,y1,x2,y2,out,full)=>({a:c(x1,y1),b:c(x2,y2),out,full});
+const DR=(c,x1,y1,x2,y2,sw,t,hinge,label,open)=>({a:c(x1,y1),b:c(x2,y2),sw,t,hinge,label,open});
+const OB=(c,x1,y1,x2,y2,label,kind)=>{const a=c(x1,y1),b=c(x2,y2); return {x:a[0],y:a[1],w:r1(b[0]-a[0]),h:r1(b[1]-a[1]),label,kind}};
+function polyRect(p){const b=bboxPts(p); return [b.x,b.y,b.w,b.h]}
+function rm(id,name,label,poly,m2,kind){return {id,name,label,poly,rect:polyRect(poly),m2,kind}}
+
+// Rechteckiger Einzelraum (freier Raum)
+function rectFloor(id, house, name, W, D, note){
+  return { id, house, rectDims:true, W, D, outline:[Rct(-T,-T,W+2*T,D+2*T)], spaces:[{poly:Rct(0,0,W,D)}],
+    windows:[], doors:[], obstacles:[], areas:[{id, name, label:name, rect:[0,0,W,D]}], menu:[id], note };
+}
+
+/* ---------- Anbau Nr. 9a (EG) ---------- */
+const N_HW = [[495.5,0],[706,0],[706,208],[568.5,208],[568.5,343],[495.5,343]];
+const N_DIELE = [[495.5,376],[712,376],[772,431],[772,746],[712,804],[495.5,804]];
+
+const FLOORS = {
+  kg:{ id:"kg", name:"Kellergeschoss", house:"Schmiedeweg 9 (Bestand, Anbau ohne Keller)",
+    outline:[PR(cB,125,40,1125,680)],
+    spaces:[
+      {poly:PP(cB,[[150,65],[595,65],[595,305],[525,305],[525,655],[150,655]])},
+      {poly:PR(cB,610,65,750,300)},{poly:PR(cB,765,65,1100,300)},
+      {poly:PP(cB,[[535,325],[910,325],[910,410],[755,410],[755,655],[615,655],[615,545],[535,545]])},
+      {poly:PR(cB,540,550,605,655)},{poly:PR(cB,770,420,910,655)},{poly:PR(cB,920,325,1100,655)}
+    ],
+    windows:[WN(cB,225,65,520,65,[0,-1]),WN(cB,630,65,705,65,[0,-1]),WN(cB,810,65,890,65,[0,-1]),
+      WN(cB,545,655,600,655,[0,1]),WN(cB,665,655,735,655,[0,1]),WN(cB,855,655,915,655,[0,1]),WN(cB,925,655,1000,655,[0,1])],
+    doors:[DR(cB,525,360,525,425,[-1,0],13,"b","T\u00fcr"),DR(cB,650,300,710,300,[0,-1],31,"a","T\u00fcr"),DR(cB,840,300,900,300,[0,-1],31,"a","T\u00fcr"),
+      DR(cB,540,545,600,545,[0,-1],8,"b","WC"),DR(cB,840,420,900,420,[0,1],13,"b","T\u00fcr")],
+    obstacles:[OB(cB,680,410,750,655,"Treppe","stair")],
+    areas:[
+      rm("kg_wc","WC","Nr. 9 KG \u00b7 WC",PR(cB,540,550,605,655),"1,23 m\u00b2","bath"),
+      rm("kg_waschen","Waschen","Nr. 9 KG \u00b7 Waschen",PR(cB,610,65,750,300),"5,08 m\u00b2","hwr"),
+      rm("kg_heizung","Heizung","Nr. 9 KG \u00b7 Heizung",PR(cB,770,420,910,655),"5,08 m\u00b2","tech"),
+      rm("kg_tank","Tankraum","Nr. 9 KG \u00b7 Tankraum",PR(cB,920,325,1100,655),"9,15 m\u00b2","tech"),
+      rm("kg_medi","Medikamentenlager","Nr. 9 KG \u00b7 Medikamentenlager",PR(cB,765,65,1100,300),"12,22 m\u00b2","storage"),
+      rm("kg_diele","K-Diele","Nr. 9 KG \u00b7 K-Diele",PP(cB,[[535,325],[910,325],[910,410],[755,410],[755,655],[615,655],[615,545],[535,545]]),"11,62 m\u00b2","hall"),
+      rm("kg_behandlung","Behandlungsraum","Nr. 9 KG \u00b7 Behandlungsraum",PP(cB,[[150,65],[595,65],[595,305],[525,305],[525,655],[150,655]]),"36,96 m\u00b2","multi"),
+      {id:"kg_all",name:"Gesamtansicht KG",label:"Gesamtansicht KG",all:1}
+    ],
+    menu:["kg_all","kg_behandlung","kg_diele","kg_waschen","kg_medi","kg_heizung","kg_tank","kg_wc"],
+    note:"Kellergeschoss Bestand Nr. 9 (Bauantrag 2002). Der Anbau ist nicht unterkellert. Ma\u00dfe aus Plan 1:100 \u2013 bitte nachmessen." },
+
+  eg:{ id:"eg", name:"Erdgeschoss", house:"Schmiedeweg 9 + 9a",
+    outline:[PR(cB,125,40,1125,680),[[-T,-T],[706+T,-T],[706+T,352],[772+T,420],[772+T,757],[706+T,828],[706+T,1214+T],[-T,1214+T]]],
+    spaces:[
+      {poly:PR(cB,150,65,525,655)},{poly:PR(cB,610,65,755,300)},{poly:PR(cB,765,65,1100,300)},
+      {poly:PP(cB,[[535,325],[1100,325],[1100,410],[755,410],[755,655],[535,655]])},{poly:PR(cB,765,420,1100,655)},
+      {poly:[[0,0],[471.5,0],[471.5,828],[706,828],[706,1214],[0,1214]]},
+      {poly:N_HW},{poly:N_DIELE},
+      {noEdit:1, label:"WC", sub:"1,24 m\u00b2", poly:[[634.5,220],[706,220],[706,352],[580.5,352],[580.5,274]]}
+    ],
+    windows:[
+      WN(cB,290,65,445,65,[0,-1]),WN(cB,630,65,725,65,[0,-1]),WN(cB,800,65,880,65,[0,-1]),
+      WN(cB,290,655,430,655,[0,1]),WN(cB,625,655,690,655,[0,1]),WN(cB,865,655,1025,655,[0,1]),WN(cB,150,195,150,445,[-1,0]),
+      {a:[47,0],b:[198,0],out:[0,-1],full:1},{a:[258,0],b:[409,0],out:[0,-1],full:1},{a:[0,20],b:[0,171],out:[-1,0],full:1},
+      {a:[589,0],b:[690,0],out:[0,-1],full:1},
+      {a:[62,1214],b:[213,1214],out:[0,1],full:1},{a:[258,1214],b:[409,1214],out:[0,1],full:1},{a:[454,1214],b:[605,1214],out:[0,1],full:1},
+      {a:[712,376],b:[772,431],out:[0.68,-0.73]},{a:[772,431],b:[772,526],out:[1,0]},{a:[772,652],b:[772,746],out:[1,0]},{a:[772,746],b:[712,804],out:[0.69,0.72]}
+    ],
+    doors:[
+      DR(cB,525,360,525,425,[-1,0],13,"b","Wohnen"),DR(cB,635,300,695,300,[0,-1],31,"b","K\u00fcche"),DR(cB,950,300,1015,300,[0,-1],31,"a","Bad"),
+      DR(cB,950,420,1030,420,[0,1],13,"a","Kamin"),DR(cB,540,655,610,655,[0,-1],31,"a","Haust\u00fcr Nr. 9"),
+      {a:[0,545],b:[0,640],sw:[1,0],t:63,open:1,label:"Durchgang"},
+      {a:[471.5,179],b:[471.5,255],sw:[-1,0],t:T,hinge:"b",label:"HW"},
+      {a:[611,376],b:[677,376],sw:[0,1],t:24,hinge:"b",label:"WC"},
+      {a:[471.5,382],b:[471.5,468],sw:[-1,0],t:T,open:1,label:"Durchgang Diele"},
+      {a:[772,526],b:[772,652],sw:[-1,0],t:T,hinge:"b",label:"Haust\u00fcr Nr. 9a"}
+    ],
+    obstacles:[
+      OB(cB,685,395,755,655,"Treppe","stair"),OB(cB,615,480,685,655,"","stair"),OB(cB,780,425,860,500,"Kamin","block"),
+      {x:371,y:473,w:100.5,h:331,label:"Treppe",kind:"stair"},{x:302,y:700,w:69,h:104,label:"",kind:"stair"},
+      {x:247.5,y:344.5,w:25,h:25,label:"St\u00fctze",kind:"column"},{x:247.5,y:798.5,w:25,h:25,label:"St\u00fctze",kind:"column"}
+    ],
+    areas:[
+      rm("h9_kueche","K\u00fcche (Bestand)","Nr. 9 \u00b7 K\u00fcche",PR(cB,610,65,755,300),"5,50 m\u00b2","kitchen"),
+      rm("eg9_bad","Bad (Bestand)","Nr. 9 \u00b7 Bad",PR(cB,765,65,1100,300),"12,43 m\u00b2","bath"),
+      rm("eg9_kamin","Kaminzimmer","Nr. 9 \u00b7 Kaminzimmer",PR(cB,765,420,1100,655),"12,30 m\u00b2","living"),
+      rm("eg9_flur","E-Flur","Nr. 9 \u00b7 E-Flur",PP(cB,[[535,325],[1100,325],[1100,410],[755,410],[755,655],[535,655]]),"15,75 m\u00b2","hall"),
+      rm("eg9_wohnen","Wohnen (Bestand)","Nr. 9 \u00b7 Wohnen",PR(cB,150,65,525,655),"37,05 m\u00b2","living"),
+      rm("h9a_hwr","Hauswirtschaftsraum","Nr. 9a \u00b7 Hauswirtschaftsraum",N_HW,"5,55 m\u00b2","hwr"),
+      rm("h9a_diele","Diele (Anbau)","Nr. 9a \u00b7 Diele",N_DIELE,"10,95 m\u00b2","hall"),
+      {id:"h9a_kueche",name:"K\u00fcche / Essen (Anbau)",label:"Nr. 9a \u00b7 K\u00fcche / Essen",rect:[0,0,471.5,640],kind:"kitchen"},
+      {id:"h9a_wohnen",name:"Wohnbereich (Anbau)",label:"Nr. 9a \u00b7 Wohnbereich",rect:[0,640,706,574],m2:"offen gesamt 62,28 m\u00b2",kind:"living"},
+      {id:"eg_all",name:"Gesamtansicht EG",label:"Gesamtansicht EG",all:1}
+    ],
+    menu:["eg_all","eg9_wohnen","h9_kueche","eg9_bad","eg9_flur","eg9_kamin","h9a_kueche","h9a_hwr","h9a_diele","h9a_wohnen"],
+    note:"Erdgeschoss Bestand Nr. 9 und Anbau Nr. 9a, verbunden \u00fcber den E-Flur. Anbau: K\u00fcche/Essen und Wohnen sind ein offener Raum (Grenze bei 6,40 m frei gew\u00e4hlt), zwei feste St\u00fctzen \u00d8 25 cm, alle Fenster bodentief, HW-T\u00fcr \u00f6ffnet in die K\u00fcche, WC \u00fcber die Diele. Lage des Durchgangs Diele\u2013K\u00fcche gesch\u00e4tzt. Ma\u00dfe aus Plan 1:100 \u2013 bitte nachmessen." },
+
+  dg:{ id:"dg", name:"Dachgeschoss", house:"Schmiedeweg 9 + 9a",
+    outline:[PR(cD,115,60,785,487),Rct(-T,-T,706+2*T,1194+2*T)],
+    spaces:[
+      {poly:PR(cD,132,75,430,470)},{poly:PR(cD,440,75,572,243)},
+      {poly:PP(cD,[[440,253],[572,253],[572,300],[540,300],[540,470],[440,470]])},
+      {poly:PP(cD,[[582,75],[765,75],[765,470],[550,470],[550,305],[582,305]])},
+      {poly:PR(cD,45,75,115,470)},
+      {poly:Rct(0,0,706,344.5)},{poly:Rct(0,358.5,706,476)},{poly:Rct(0,848.5,706,345.5)}
+    ],
+    windows:[{a:[258,0],b:[408,0],out:[0,-1]},{a:[214,1194],b:[320,1194],out:[0,1]},{a:[377,1194],b:[459,1194],out:[0,1]}],
+    doors:[
+      DR(cD,430,255,430,300,[-1,0],19,"a","Zimmer"),DR(cD,465,243,505,243,[0,-1],19,"a","Bad"),DR(cD,582,255,582,300,[1,0],19,"b","Zimmer"),
+      DR(cD,115,200,115,350,[-1,0],32,"a","Balkont\u00fcr",1),
+      {a:[0,553],b:[0,647],sw:[1,0],t:60,open:1,label:"Durchgang"},
+      {a:[283,344.5],b:[377,344.5],sw:[0,-1],t:14,hinge:"a",label:"Zimmer"},{a:[283,848.5],b:[377,848.5],sw:[0,1],t:14,hinge:"a",label:"Zimmer"}
+    ],
+    obstacles:[
+      OB(cD,490,300,540,450,"Treppe","stair"),OB(cD,445,370,490,450,"","stair"),OB(cD,545,305,565,330,"","block"),
+      {x:377,y:475,w:82,h:327,label:"Treppe",kind:"stair"},
+      {x:0,y:369,w:251,h:157,label:"Luftraum \u00fcber K\u00fcche",kind:"void"},{x:0,y:663,w:251,h:151,label:"Luftraum \u00fcber Wohnen",kind:"void"},
+      {x:459,y:358.5,w:247,h:476,label:"Luftraum \u00fcber Diele",kind:"void"}
+    ],
+    // Dachschr\u00e4gen: Bereiche mit lichter H\u00f6he unter 1,0 m bzw. 2,0 m (laut Plan-Linien)
+    slopeZones:[
+      {x:-1417,y:214,w:1357,h:57,maxH:100},{x:-1417,y:271,w:1357,h:122,maxH:200},{x:-1417,y:780,w:1357,h:122,maxH:200},{x:-1417,y:902,w:1357,h:57,maxH:100},
+      {x:0,y:0,w:57,h:1194,maxH:100},{x:57,y:0,w:106,h:1194,maxH:200},{x:543,y:0,w:106,h:1194,maxH:200},{x:649,y:0,w:57,h:1194,maxH:100}
+    ],
+    slopeLines:[
+      {a:[-1417,271],b:[-60,271],t:"1,0 m"},{a:[-1417,393],b:[-60,393],t:"2,0 m"},{a:[-1417,780],b:[-60,780],t:"2,0 m"},{a:[-1417,902],b:[-60,902],t:"1,0 m"},
+      {a:[57,0],b:[57,1194],t:"1,0 m"},{a:[163,0],b:[163,1194],t:"2,0 m"},{a:[543,0],b:[543,1194],t:"2,0 m"},{a:[649,0],b:[649,1194],t:"1,0 m"}
+    ],
+    areas:[
+      rm("dg9_bad","Bad (DG)","Nr. 9 DG \u00b7 Bad",PR(cD,440,75,572,243),"4,87 m\u00b2","bath"),
+      rm("dg9_diele","Diele (DG)","Nr. 9 DG \u00b7 Diele",PP(cD,[[440,253],[572,253],[572,300],[540,300],[540,470],[440,470]]),"6,09 m\u00b2","hall"),
+      rm("dg9_z2","Zimmer 18,58 m\u00b2","Nr. 9 DG \u00b7 Zimmer 18,58 m\u00b2",PP(cD,[[582,75],[765,75],[765,470],[550,470],[550,305],[582,305]]),"18,58 m\u00b2 Wohnfl.","bed"),
+      rm("dg9_z1","Zimmer 27,98 m\u00b2","Nr. 9 DG \u00b7 Zimmer 27,98 m\u00b2",PR(cD,132,75,430,470),"27,98 m\u00b2 Wohnfl.","bed"),
+      rm("dg9_balkon","Balkon","Nr. 9 DG \u00b7 Balkon",PR(cD,45,75,115,470),"6,43 m\u00b2","outdoor"),
+      rm("dg9a_n","Zimmer 16,04 m\u00b2 (Anbau)","Nr. 9a DG \u00b7 Zimmer 16,04 m\u00b2",Rct(0,0,706,344.5),"16,04 m\u00b2 Wohnfl.","bed"),
+      rm("dg9a_gal","Galerie","Nr. 9a DG \u00b7 Galerie",Rct(0,358.5,706,476),"11,42 m\u00b2","living"),
+      rm("dg9a_s","Zimmer 16,11 m\u00b2 (Anbau)","Nr. 9a DG \u00b7 Zimmer 16,11 m\u00b2",Rct(0,848.5,706,345.5),"16,11 m\u00b2 Wohnfl.","bed"),
+      {id:"dg_all",name:"Gesamtansicht DG",label:"Gesamtansicht DG",all:1}
+    ],
+    menu:["dg_all","dg9_z1","dg9_bad","dg9_diele","dg9_z2","dg9_balkon","dg9a_n","dg9a_gal","dg9a_s"],
+    note:"Dachgeschoss Bestand Nr. 9 und Anbau Nr. 9a, verbunden \u00fcber Zimmer 18,58 m\u00b2 und Galerie. Gestrichelte Linien: lichte Raumh\u00f6he 1,0 m bzw. 2,0 m (Dachschr\u00e4ge) \u2013 zu hohe M\u00f6bel werden gemeldet. Wohnfl\u00e4chen laut Plan (Schr\u00e4gen anteilig). Ma\u00dfe aus Plan 1:100 \u2013 bitte nachmessen." }
+};
+// Gesamtansichten: Rahmen = Au\u00dfenkontur
+Object.values(FLOORS).forEach(f=>{ const all=f.areas.find(a=>a.all); const pts=f.outline.flat().concat(f.spaces.flatMap(s=>s.poly)); const b=bboxPts(pts); all.rect=[b.x,b.y,b.w,b.h] });
+const FLOOR_IDS = ["kg","eg","dg","custom"];
+const FLOOR_GROUP = {kg:"Kellergeschoss (Nr. 9)",eg:"Erdgeschoss (Nr. 9 + 9a)",dg:"Dachgeschoss (Nr. 9 + 9a)",custom:"Sonstiges"};
+function buildFloor(fid){
+  if(fid==="custom"){ const fs=S.floors.custom||{}; const W=fs.dims?fs.dims.W:300, D=fs.dims?fs.dims.D:250;
+    return rectFloor("custom","Eigener Raum","Freier Raum",W,D,"Frei definierbarer Raum \u2013 Ma\u00dfe unter \u201eProjekt \u2192 Raumma\u00dfe\u201c einstellen.") }
+  return FLOORS[fid];
+}
+const VIEWS = [];
+["kg","eg","dg"].forEach(fid=>{ const f=FLOORS[fid]; f.menu.forEach(id=>{const a=f.areas.find(x=>x.id===id); VIEWS.push({id,floor:fid,label:a.label})}) });
+VIEWS.push({id:"custom",floor:"custom",label:"Freier Raum"});
+const VIEW_BY_ID = Object.fromEntries(VIEWS.map(v=>[v.id,v]));
+/* ====================================================================
+   Katalog. Preise EUR inkl. MwSt. [Budget, Mittel, Premium] f\u00fcr Referenzbreite.
+   Quelle: Recherche Nov. 2026 (IKEA.pl, Castorama.pl, Leroy Merlin PL, Kaufland.pl,
+   MediaMarkt.pl), Kurs 4,40 PLN/EUR. Viele Werte gesch\u00e4tzt (\u00b120 %).
+   ==================================================================== */
+const CATS = [
+  {id:"base",  name:"Unterschr\u00e4nke",        col:"--c-base"},
+  {id:"corner",name:"Eckschr\u00e4nke",          col:"--c-base"},
+  {id:"wall",  name:"H\u00e4ngeschr\u00e4nke",        col:"--c-wall"},
+  {id:"tall",  name:"Hochschr\u00e4nke",         col:"--c-tall"},
+  {id:"appl",  name:"Elektroger\u00e4te",        col:"--c-appl"},
+  {id:"top",   name:"Arbeitsplatte & Sp\u00fcle",col:"--c-top"},
+  {id:"hwr",   name:"Hauswirtschaftsraum",  col:"--c-hwr"},
+  {id:"table", name:"Tische & Sitzen",      col:"--c-table"},
+  {id:"living",name:"Wohnen & Diele",       col:"--c-living"},
+  {id:"sleep", name:"Schlafen & Arbeiten",  col:"--c-sleep"},
+  {id:"bath",  name:"Bad & Sauna",          col:"--c-bath"},
+  {id:"billy", name:"Bestand: IKEA BILLY",  col:"--c-billy"},
+  {id:"misc",  name:"Sonstiges",            col:"--c-misc"}
+];
+const OPT_CORNER_L = {key:"fit",label:"Eck-Beschlag",ch:[
+  ["shelf","Einlegeboden",[0,0,0]],["carousel","Karussell (Drehb\u00f6den)",[35,60,90]],["drawers","Eckschubladen",[200,350,600]]]};
+const OPT_CORNER_BLIND = {key:"fit",label:"Auszugsmodul",ch:[
+  ["shelf","Einlegeboden (Blindecke)",[0,0,0]],["half","Halbrund-Drehauszug",[90,150,260]],["lemans","LeMans-Auszug",[375,480,730]],["magic","Magic Corner",[450,600,850]]]};
+const OPT_WALLFRONT = {key:"front",label:"Front",ch:[["door","T\u00fcr(en)",[0,0,0]],["glass","Glast\u00fcr",[15,30,60]],["open","Offen (ohne T\u00fcr)",[-10,-20,-40]]]};
+const OPT_TALLIN = {key:"inner",label:"Innenausstattung",ch:[["shelves","Fachb\u00f6den",[0,0,0]],["pullouts","Innenausz\u00fcge (4)",[70,130,260]],["apoth","Apotheker-Vollauszug",[150,250,420]]]};
+const OPT_BASEIN = {key:"inner",label:"Innenausstattung",ch:[["shelf","Einlegeboden",[0,0,0]],["pullout","Innenschublade",[25,45,90]],["2pull","2 Innenausz\u00fcge",[45,80,160]]]};
+const OPT_COUNTER = {key:"counter",label:"Arbeitsplatte dar\u00fcber",ch:[["no","Nein (freistehend)",[0,0,0]],["yes","Ja, unter Arbeitsplatte",[0,0,0]]]};
+const OPT_BILLY_DOORS = {key:"doors",label:"T\u00fcren",ch:[["none","ohne T\u00fcren",[0,0,0]],["oxberg","OXBERG T\u00fcren",[0,0,0]],["glass","OXBERG Glast\u00fcren",[0,0,0]]]};
+const OPT_BILLY_TOP = {key:"top",label:"Aufsatz",ch:[["none","ohne",[0,0,0]],["ext","Aufsatzregal +35 cm",[0,0,0]]]};
+const OPT_MATT_D = {key:"matt",label:"Matratze",ch:[["no","ohne Matratze",[0,0,0]],["yes","inkl. 2 Matratzen",[150,350,800]]]};
+const OPT_MATT_S = {key:"matt",label:"Matratze",ch:[["no","ohne Matratze",[0,0,0]],["yes","inkl. Matratze",[80,180,400]]]};
+const OPT_APPL_TYPE = {key:"mount",label:"Bauart",ch:[["integr","Vollintegriert",[0,0,0]],["semi","Teilintegriert",[-20,-30,-40]],["free","Freistehend",[-40,-60,-80]]]};
+
+const CATALOG = [
+  // Unterschr\u00e4nke (Korpus 82 cm inkl. Sockel PL-Standard, Tiefe 56 + Front)
+  {t:"base_door1", cat:"base", name:"Unterschrank 1 T\u00fcr", short:"US", layer:"base", w:40, d:58, h:82, ws:[30,40,45,50,60], p:[45,60,130], ref:40, fronts:1, counter:1, opts:[OPT_BASEIN]},
+  {t:"base_door2", cat:"base", name:"Unterschrank 2 T\u00fcren", short:"US", layer:"base", w:80, d:58, h:82, ws:[60,80,90,100], p:[68,100,210], ref:80, fronts:2, counter:1, opts:[OPT_BASEIN]},
+  {t:"base_drawer3", cat:"base", name:"Schubladenschrank 3 Sch\u00fcbe", short:"SU", layer:"base", w:60, d:58, h:82, ws:[40,50,60,80,90], p:[100,193,300], ref:60, fronts:3, counter:1, glyph:"drawers"},
+  {t:"base_drawer2", cat:"base", name:"Auszugschrank 2 gro\u00dfe Ausz\u00fcge", short:"SU", layer:"base", w:60, d:58, h:82, ws:[40,60,80,90], p:[95,180,280], ref:60, fronts:2, counter:1, glyph:"drawers"},
+  {t:"base_sink", cat:"base", name:"Sp\u00fclenunterschrank", short:"Sp\u00fc-US", layer:"base", w:80, d:58, h:82, ws:[60,80,90,100], p:[85,100,210], ref:80, fronts:2, counter:1, glyph:"sinkbase"},
+  {t:"base_oven", cat:"base", name:"Backofen-Unterschrank", short:"BO", layer:"base", w:60, d:58, h:82, ws:[60], p:[60,95,180], ref:60, fronts:1, counter:1, glyph:"oven"},
+  {t:"base_hob", cat:"base", name:"Kochfeld-Unterschrank mit Ausz\u00fcgen", short:"KF-US", layer:"base", w:80, d:58, h:82, ws:[60,80,90], p:[110,215,330], ref:80, fronts:3, counter:1, glyph:"drawers"},
+  {t:"base_waste", cat:"base", name:"Abfallsammler-Unterschrank", short:"M\u00fcll", layer:"base", w:60, d:58, h:82, ws:[45,50,60], p:[70,130,250], ref:60, fronts:1, counter:1},
+  {t:"base_apoth", cat:"base", name:"Flaschen-/Apothekerauszug unten", short:"Apo", layer:"base", w:20, d:58, h:82, ws:[15,20,25,30], p:[35,75,160], ref:20, fronts:1, counter:1, glyph:"drawers"},
+  {t:"base_open", cat:"base", name:"Offenes End-/Abschlussregal", short:"Reg", layer:"base", w:30, d:58, h:82, ws:[20,30,40], p:[25,40,90], ref:30, fronts:0, counter:1},
+  {t:"base_filler", cat:"base", name:"Passblende / F\u00fcllst\u00fcck", short:"Bl", layer:"base", w:5, d:58, h:82, ws:[3,5,10,15], p:[8,15,30], ref:5, fronts:0, counter:1, scale:0},
+  // Eckschr\u00e4nke
+  {t:"corner_L", cat:"corner", name:"Eck-Unterschrank L 90\u00d790", short:"Eck", layer:"base", shape:"L", w:90, w2:90, d:58, h:82, ws:[80,88,90,100], p:[75,120,220], ref:90, fronts:2, counter:1, opts:[OPT_CORNER_L], scale:0},
+  {t:"corner_blind", cat:"corner", name:"Blind-Eckschrank mit Ausziehmodul", short:"Eck", layer:"base", w:110, d:58, h:82, ws:[100,105,110,120], p:[75,120,220], ref:110, fronts:1, counter:1, opts:[OPT_CORNER_BLIND], glyph:"blind", scale:0},
+  {t:"corner_wall_L", cat:"corner", name:"Eck-H\u00e4ngeschrank L 60\u00d760", short:"Eck-HS", layer:"wall", shape:"L", w:60, w2:60, d:33, h:72, ws:[60,65,70], p:[55,110,200], ref:60, fronts:1, counter:0, scale:0},
+  {t:"corner_wall_blind", cat:"corner", name:"Eck-H\u00e4ngeschrank Blindecke", short:"Eck-HS", layer:"wall", w:80, d:33, h:72, ws:[60,80,100], p:[50,90,170], ref:80, fronts:1, counter:0},
+  {t:"corner_tall_L", cat:"corner", name:"Eck-Hochschrank L 90\u00d790", short:"Eck-HO", layer:"tall", shape:"L", w:90, w2:90, d:58, h:207, ws:[90,100], p:[180,320,560], ref:90, fronts:2, counter:0, scale:0},
+  // H\u00e4ngeschr\u00e4nke
+  {t:"wall_door1", cat:"wall", name:"H\u00e4ngeschrank 1 T\u00fcr", short:"HS", layer:"wall", w:40, d:33, h:72, ws:[30,40,45,50,60], p:[35,55,110], ref:40, fronts:1, opts:[OPT_WALLFRONT]},
+  {t:"wall_door2", cat:"wall", name:"H\u00e4ngeschrank 2 T\u00fcren", short:"HS", layer:"wall", w:80, d:33, h:72, ws:[60,80,90,100], p:[55,97,190], ref:80, fronts:2, opts:[OPT_WALLFRONT]},
+  {t:"wall_flap", cat:"wall", name:"Klappen-H\u00e4ngeschrank (Lift)", short:"HS-K", layer:"wall", w:60, d:33, h:58, ws:[40,60,80,90], p:[60,110,230], ref:60, fronts:1},
+  {t:"wall_hood", cat:"wall", name:"H\u00e4ngeschrank \u00fcber Dunstabzug", short:"HS-DA", layer:"wall", w:60, d:33, h:36, ws:[60,90], p:[35,70,140], ref:60, fronts:1},
+  {t:"wall_vitrine", cat:"wall", name:"H\u00e4ngevitrine Glas", short:"Vit", layer:"wall", w:60, d:33, h:72, ws:[40,50,60,80], p:[55,95,180], ref:60, fronts:2},
+  {t:"wall_open", cat:"wall", name:"Offenes H\u00e4ngeregal / Wandboard", short:"Board", layer:"wall", w:30, d:25, h:72, ws:[20,30,60,80,100], p:[20,35,70], ref:30, fronts:0},
+  {t:"wall_fridgetop", cat:"wall", name:"H\u00e4ngeschrank \u00fcber K\u00fchlschrank", short:"HS-KS", layer:"wall", w:60, d:58, h:36, ws:[60], p:[40,75,150], ref:60, fronts:1},
+  // Hochschr\u00e4nke
+  {t:"tall_pantry", cat:"tall", name:"Vorrats-Hochschrank", short:"HO", layer:"tall", w:60, d:58, h:207, ws:[40,45,50,60], p:[140,185,380], ref:60, fronts:2, opts:[OPT_TALLIN]},
+  {t:"tall_oven", cat:"tall", name:"Hochschrank Backofen + Mikrowelle", short:"HO-BO", layer:"tall", w:60, d:58, h:207, ws:[60], p:[130,230,420], ref:60, fronts:3, glyph:"oven"},
+  {t:"tall_fridge", cat:"tall", name:"Hochschrank f\u00fcr Einbau-K\u00fchlschrank", short:"HO-KS", layer:"tall", w:60, d:58, h:207, ws:[60], p:[120,173,340], ref:60, fronts:2, glyph:"fridge"},
+  {t:"tall_apoth", cat:"tall", name:"Apotheker-Hochschrank", short:"Apo", layer:"tall", w:30, d:58, h:207, ws:[15,20,30,40], p:[110,160,330], ref:30, fronts:1, glyph:"drawers"},
+  {t:"tall_broom", cat:"tall", name:"Besen-/Putzmittelschrank", short:"Besen", layer:"tall", w:50, d:58, h:207, ws:[40,50,60], p:[70,150,300], ref:50, fronts:1},
+  // Ger\u00e4te
+  {t:"ap_dw60", cat:"appl", name:"Geschirrsp\u00fcler 60 cm", short:"GS", layer:"base", w:60, d:58, h:82, ws:[60], p:[260,450,800], fronts:1, counter:1, glyph:"dw", opts:[OPT_APPL_TYPE], scale:0},
+  {t:"ap_dw45", cat:"appl", name:"Geschirrsp\u00fcler 45 cm", short:"GS", layer:"base", w:45, d:58, h:82, ws:[45], p:[300,420,600], fronts:1, counter:1, glyph:"dw", opts:[OPT_APPL_TYPE], scale:0},
+  {t:"ap_fridge", cat:"appl", name:"K\u00fchlschrank freistehend", short:"KS", layer:"floor", w:60, d:66, h:186, ws:[55,60,70], p:[340,600,910], fronts:0, front:1, glyph:"fridge", scale:0},
+  {t:"ap_fridge_sbs", cat:"appl", name:"Side-by-Side K\u00fchlschrank", short:"KS", layer:"floor", w:91, d:72, h:178, ws:[91], p:[750,1100,1800], fronts:0, front:1, glyph:"fridge", scale:0},
+  {t:"ap_fridge_ub", cat:"appl", name:"Unterbau-K\u00fchlschrank", short:"KS-U", layer:"base", w:60, d:58, h:82, ws:[60], p:[265,320,385], fronts:1, counter:1, glyph:"fridge", scale:0},
+  {t:"ap_fridge_int", cat:"appl", name:"Einbau-K\u00fchl-Gefrier-Kombi (f\u00fcr Hochschrank)", short:"KGK", layer:"none", w:56, d:55, h:178, ws:[56], p:[340,600,955], fronts:0, glyph:"fridge", scale:0, noPlace:1},
+  {t:"ap_freezer", cat:"appl", name:"Gefrierschrank", short:"GF", layer:"floor", w:60, d:66, h:155, ws:[55,60,70], p:[270,450,680], fronts:0, front:1, glyph:"fridge", scale:0},
+  {t:"ap_chest", cat:"appl", name:"Gefriertruhe", short:"GT", layer:"floor", w:100, d:65, h:85, ws:[80,100,120], p:[230,330,500], fronts:0, scale:0},
+  {t:"ap_hob", cat:"appl", name:"Induktionskochfeld", short:"KF", layer:"top", w:60, d:52, h:5, ws:[60,80,90], p:[205,400,715], fronts:0, glyph:"hob", scale:0},
+  {t:"ap_oven", cat:"appl", name:"Einbau-Backofen (f\u00fcr US/HO)", short:"BO", layer:"none", w:60, d:56, h:60, ws:[60], p:[190,350,545], fronts:0, scale:0, noPlace:1},
+  {t:"ap_mw", cat:"appl", name:"Einbau-Mikrowelle (f\u00fcr HO)", short:"MW", layer:"none", w:60, d:40, h:38, ws:[60], p:[150,250,400], fronts:0, scale:0, noPlace:1},
+  {t:"ap_hood", cat:"appl", name:"Dunstabzugshaube", short:"DA", layer:"wall", w:60, d:45, h:40, ws:[60,90], p:[70,250,570], fronts:0, glyph:"hood", scale:0},
+  {t:"ap_stove", cat:"appl", name:"Standherd freistehend", short:"Herd", layer:"base", w:60, d:60, h:85, ws:[50,60], p:[300,450,700], fronts:0, glyph:"hob", scale:0},
+  {t:"ap_wm", cat:"appl", name:"Waschmaschine", short:"WM", layer:"base", w:60, d:60, h:85, ws:[60], p:[295,380,600], fronts:0, glyph:"wm", opts:[OPT_COUNTER], scale:0},
+  {t:"ap_dryer", cat:"appl", name:"W\u00e4rmepumpentrockner", short:"TR", layer:"base", w:60, d:65, h:85, ws:[60], p:[340,410,680], fronts:0, glyph:"wm", opts:[OPT_COUNTER], scale:0},
+  {t:"ap_wmtr", cat:"appl", name:"Wasch-Trocken-S\u00e4ule (gestapelt)", short:"WM/TR", layer:"tall", w:60, d:65, h:172, ws:[60], p:[650,800,1300], fronts:0, glyph:"wm", scale:0},
+  // Arbeitsplatte & Sp\u00fcle
+  {t:"top_sink", cat:"top", name:"Einbausp\u00fcle inkl. Armatur", short:"Sp\u00fcle", layer:"top", w:80, d:50, h:5, ws:[45,60,80,86,100], p:[75,180,500], fronts:0, glyph:"sink", scale:0},
+  {t:"top_board", cat:"top", name:"Arbeitsplatte (St\u00fcck, manuell)", short:"AP", layer:"top", w:120, d:60, h:4, ws:[60,120,180,240,305], p:[23,33,90], ref:100, fronts:0, perM:1},
+  {t:"top_bar", cat:"top", name:"Thekenplatte / Tresen", short:"Theke", layer:"top", w:120, d:40, h:4, ws:[80,120,160], p:[20,30,80], ref:100, fronts:0, perM:1},
+  // Hauswirtschaft
+  {t:"hwr_tower", cat:"hwr", name:"Hochschrank f\u00fcr Waschmaschine + Trockner", short:"WM-HO", layer:"tall", w:70, d:65, h:210, ws:[64,70,75], p:[82,180,345], ref:70, fronts:2, scale:0},
+  {t:"hwr_tower_wide", cat:"hwr", name:"HW-Hochschrank breit (WM/TR + F\u00e4cher)", short:"HW-HO", layer:"tall", w:111, d:65, h:187, ws:[100,111,120], p:[335,450,800], ref:111, fronts:3, scale:0},
+  {t:"hwr_podest", cat:"hwr", name:"Waschmaschinen-Podest mit Auszug", short:"Podest", layer:"base", w:60, d:60, h:40, ws:[60,65], p:[60,120,220], ref:60, fronts:1, scale:0},
+  {t:"hwr_sinkbase", cat:"hwr", name:"Unterschrank mit Ausgussbecken", short:"Becken", layer:"base", w:60, d:58, h:82, ws:[45,60,80], p:[110,180,350], ref:60, fronts:2, counter:1, glyph:"sinkbase"},
+  {t:"hwr_laundry", cat:"hwr", name:"W\u00e4schesammler-Unterschrank", short:"W\u00e4sche", layer:"base", w:60, d:58, h:82, ws:[40,45,60], p:[60,100,200], ref:60, fronts:1, counter:1},
+  {t:"hwr_ironing", cat:"hwr", name:"Hochschrank mit B\u00fcgelbrett", short:"B\u00fcgel", layer:"tall", w:40, d:40, h:207, ws:[30,40,50], p:[120,220,400], ref:40, fronts:1},
+  {t:"hwr_broom", cat:"hwr", name:"Besen-/Putzschrank HW", short:"Besen", layer:"tall", w:60, d:58, h:207, ws:[40,50,60], p:[70,150,300], ref:60, fronts:1},
+  {t:"hwr_shelf", cat:"hwr", name:"Offenes Regal / Vorratsregal", short:"Regal", layer:"floor", w:80, d:40, h:180, ws:[60,80,90,100], p:[25,45,100], ref:80, fronts:0},
+  {t:"hwr_heavy", cat:"hwr", name:"Schwerlastregal Metall", short:"Regal", layer:"floor", w:90, d:45, h:180, ws:[75,90,120], p:[40,70,150], ref:90, fronts:0},
+  {t:"hwr_wall", cat:"hwr", name:"HW-H\u00e4ngeschrank \u00fcber WM", short:"HS", layer:"wall", w:60, d:35, h:58, ws:[60,80,120], p:[40,70,140], ref:60, fronts:1},
+  // Tische & Sitzen
+  {t:"tb_table", cat:"table", name:"Esstisch rechteckig", short:"Tisch", layer:"floor", w:160, d:90, h:75, ws:[120,140,160,180,200], p:[230,500,1100], ref:160, fronts:0},
+  {t:"tb_round", cat:"table", name:"Esstisch rund", short:"Tisch", layer:"floor", shape:"round", w:110, d:110, h:75, ws:[90,100,110,120], p:[200,450,950], ref:110, fronts:0},
+  {t:"tb_chair", cat:"table", name:"Stuhl", short:"St", layer:"floor", w:45, d:52, h:90, ws:[42,45,50], p:[35,70,135], fronts:0, scale:0, glyph:"chair"},
+  {t:"tb_bench", cat:"table", name:"Sitzbank", short:"Bank", layer:"floor", w:140, d:45, h:45, ws:[100,120,140,160], p:[120,250,500], ref:140, fronts:0},
+  {t:"tb_island", cat:"table", name:"K\u00fccheninsel (Korpusse + Platte)", short:"Insel", layer:"base", w:120, d:90, h:92, ws:[100,120,150,180,200], p:[400,800,1600], ref:120, fronts:4, counter:1},
+  {t:"tb_stool", cat:"table", name:"Barhocker", short:"Ho", layer:"floor", shape:"round", w:40, d:40, h:75, ws:[38,40,45], p:[40,80,150], fronts:0, scale:0},
+  // Wohnen & Diele
+  {t:"lv_sofa3", cat:"living", name:"Sofa 3-Sitzer", short:"Sofa", layer:"floor", w:220, d:95, h:85, ws:[180,200,220,240], p:[400,800,1600], ref:220, fronts:0, glyph:"sofa"},
+  {t:"lv_sofaL", cat:"living", name:"Ecksofa (L-Form)", short:"Ecksofa", layer:"floor", shape:"L", w:270, w2:200, d:95, h:85, ws:[240,270,300], p:[600,1200,2500], ref:270, fronts:0, scale:0},
+  {t:"lv_armchair", cat:"living", name:"Sessel", short:"Sessel", layer:"floor", w:85, d:85, h:90, ws:[75,85,95], p:[150,300,600], fronts:0, scale:0, glyph:"sofa"},
+  {t:"lv_coffee", cat:"living", name:"Couchtisch", short:"Couchtisch", layer:"floor", w:110, d:60, h:45, ws:[80,100,110,120], p:[60,150,350], ref:110, fronts:0},
+  {t:"lv_tv", cat:"living", name:"TV-Lowboard", short:"TV", layer:"floor", w:180, d:45, h:50, ws:[140,160,180,200], p:[100,220,500], ref:180, fronts:3, front:1},
+  {t:"lv_sideboard", cat:"living", name:"Sideboard / Highboard", short:"Sideb.", layer:"floor", w:160, d:45, h:90, ws:[120,140,160,180], p:[120,280,600], ref:160, fronts:3, front:1},
+  {t:"lv_wall", cat:"living", name:"Wohnwand / Regalwand", short:"Wohnwand", layer:"floor", w:240, d:45, h:200, ws:[200,240,280,300], p:[300,600,1300], ref:240, fronts:4, front:1},
+  {t:"lv_rug", cat:"living", name:"Teppich", short:"Teppich", layer:"rug", w:200, d:140, h:1, ws:[160,200,240,300], p:[60,150,400], ref:200, fronts:0},
+  {t:"dl_wardrobe", cat:"living", name:"Garderobenschrank", short:"Garderobe", layer:"floor", w:100, d:40, h:200, ws:[60,80,100,120], p:[150,300,650], ref:100, fronts:2, front:1},
+  {t:"dl_shoe", cat:"living", name:"Schuhschrank (Kippf\u00e4cher)", short:"Schuhe", layer:"floor", w:80, d:30, h:100, ws:[60,80,100], p:[60,130,300], ref:80, fronts:2, front:1},
+  {t:"dl_bench", cat:"living", name:"Garderobenbank", short:"Bank", layer:"floor", w:100, d:40, h:45, ws:[80,100,120], p:[70,150,300], ref:100, fronts:0},
+  {t:"dl_panel", cat:"living", name:"Garderobenpaneel mit Haken", short:"Haken", layer:"wall", w:100, d:8, h:180, ws:[60,80,100,120], p:[40,90,200], ref:100, fronts:0},
+  {t:"dl_dresser", cat:"living", name:"Kommode", short:"Kommode", layer:"floor", w:100, d:45, h:85, ws:[80,100,120,140], p:[90,200,450], ref:100, fronts:3, front:1},
+  {t:"lv_bookshelf", cat:"living", name:"B\u00fccherregal", short:"Regal", layer:"floor", w:80, d:30, h:200, ws:[40,60,80,100], p:[40,90,250], ref:80, fronts:0, front:1, glyph:"billy"},
+  {t:"lv_stove", cat:"living", name:"Kaminofen", short:"Ofen", layer:"floor", shape:"round", w:55, d:55, h:110, ws:[45,55,65], p:[500,1000,2200], fronts:0, scale:0},
+  {t:"lv_piano", cat:"living", name:"Klavier", short:"Klavier", layer:"floor", w:150, d:60, h:120, ws:[140,150], p:[800,2500,6000], fronts:0, front:1, scale:0},
+  {t:"lv_outdoor", cat:"living", name:"Balkon-/Terrassenset (Tisch + 2 St\u00fchle)", short:"Balkon", layer:"floor", w:120, d:80, h:75, ws:[80,120,160], p:[60,150,400], fronts:0, scale:0},
+  // Schlafen & Arbeiten
+  {t:"bd_double160", cat:"sleep", name:"Doppelbett 160\u00d7200", short:"Bett", layer:"floor", w:170, d:210, h:45, ws:[150,170,180], p:[200,450,1100], fronts:0, glyph:"bed2", opts:[OPT_MATT_D], scale:0},
+  {t:"bd_double180", cat:"sleep", name:"Doppelbett 180\u00d7200", short:"Bett", layer:"floor", w:190, d:210, h:45, ws:[190,200,210], p:[230,500,1300], fronts:0, glyph:"bed2", opts:[OPT_MATT_D], scale:0},
+  {t:"bd_single", cat:"sleep", name:"Einzelbett 90\u00d7200", short:"Bett", layer:"floor", w:100, d:210, h:45, ws:[90,100,110,130,150], p:[100,220,500], ref:100, fronts:0, glyph:"bed1", opts:[OPT_MATT_S]},
+  {t:"bd_bunk", cat:"sleep", name:"Etagenbett 90\u00d7200", short:"Etagenbett", layer:"floor", w:100, d:210, h:160, ws:[100], p:[180,350,700], fronts:0, glyph:"bed1", scale:0},
+  {t:"bd_kid", cat:"sleep", name:"Kinder-/Babybett 70\u00d7140", short:"Kinderbett", layer:"floor", w:78, d:146, h:90, ws:[66,78], p:[80,180,400], fronts:0, glyph:"bed1", scale:0},
+  {t:"bd_night", cat:"sleep", name:"Nachttisch", short:"NT", layer:"floor", w:45, d:40, h:50, ws:[40,45,50,60], p:[25,60,150], fronts:1, front:1, scale:0},
+  {t:"bd_ward2", cat:"sleep", name:"Kleiderschrank 2-t\u00fcrig", short:"Schrank", layer:"floor", w:100, d:60, h:200, ws:[80,100,120], p:[120,250,550], ref:100, fronts:2, front:1, glyph:"ward"},
+  {t:"bd_ward3", cat:"sleep", name:"Kleiderschrank 3-t\u00fcrig", short:"Schrank", layer:"floor", w:150, d:60, h:200, ws:[135,150,160], p:[170,350,800], ref:150, fronts:3, front:1, glyph:"ward"},
+  {t:"bd_slide", cat:"sleep", name:"Schwebet\u00fcrenschrank", short:"Schrank", layer:"floor", w:200, d:65, h:220, ws:[150,180,200,250,300], p:[250,500,1100], ref:200, fronts:2, front:1, glyph:"ward"},
+  {t:"bd_wardL", cat:"sleep", name:"Eck-Kleiderschrank (L)", short:"Eckschrank", layer:"floor", shape:"L", w:150, w2:150, d:60, h:200, ws:[120,150,180], p:[250,500,1000], fronts:3, front:1, scale:0},
+  {t:"bd_knee", cat:"sleep", name:"Kniestockschrank (Dachschr\u00e4ge)", short:"Kniestock", layer:"floor", w:120, d:50, h:90, ws:[80,120,160,200], p:[90,180,400], ref:120, fronts:2, front:1},
+  {t:"bd_desk", cat:"sleep", name:"Schreibtisch", short:"Schreibt.", layer:"floor", w:120, d:60, h:75, ws:[100,120,140,160], p:[60,150,350], ref:120, fronts:0},
+  {t:"bd_chair", cat:"sleep", name:"B\u00fcrostuhl", short:"Stuhl", layer:"floor", shape:"round", w:60, d:60, h:110, ws:[55,60,65], p:[50,130,350], fronts:0, scale:0},
+  {t:"bd_changing", cat:"sleep", name:"Wickelkommode", short:"Wickel", layer:"floor", w:90, d:55, h:95, ws:[80,90,100], p:[100,200,400], ref:90, fronts:3, front:1},
+  // Bad & Sauna
+  {t:"bt_wc", cat:"bath", name:"WC wandh\u00e4ngend (mit Vorwandelement)", short:"WC", layer:"floor", w:37, d:55, h:40, ws:[36,37,40], p:[180,350,700], fronts:0, glyph:"wc", scale:0},
+  {t:"bt_wc_floor", cat:"bath", name:"Stand-WC mit Sp\u00fclkasten", short:"WC", layer:"floor", w:37, d:68, h:78, ws:[36,37,40], p:[90,180,350], fronts:0, glyph:"wc", scale:0},
+  {t:"bt_bidet", cat:"bath", name:"Bidet", short:"Bidet", layer:"floor", w:37, d:55, h:40, ws:[36,37], p:[80,170,350], fronts:0, glyph:"wc", scale:0},
+  {t:"bt_basin60", cat:"bath", name:"Waschtisch mit Unterschrank", short:"WT", layer:"base", w:60, d:48, h:85, ws:[45,50,60,80,100], p:[120,250,550], ref:60, fronts:1, front:1, glyph:"basin"},
+  {t:"bt_basin120", cat:"bath", name:"Doppelwaschtisch mit Unterschrank", short:"Doppel-WT", layer:"base", w:120, d:48, h:85, ws:[120,140,160], p:[250,500,1100], ref:120, fronts:2, front:1, glyph:"basin2"},
+  {t:"bt_mirror", cat:"bath", name:"Spiegelschrank", short:"Spiegel", layer:"wall", w:80, d:15, h:70, ws:[60,80,100,120], p:[60,150,350], ref:80, fronts:2},
+  {t:"bt_tall", cat:"bath", name:"Bad-Hochschrank", short:"HO", layer:"tall", w:35, d:35, h:170, ws:[30,35,40,50], p:[60,140,300], ref:35, fronts:1, front:1},
+  {t:"bt_tub", cat:"bath", name:"Badewanne 170\u00d775", short:"Wanne", layer:"floor", w:170, d:75, h:60, ws:[160,170,180,190], p:[120,250,600], ref:170, fronts:0, glyph:"tub"},
+  {t:"bt_tubcorner", cat:"bath", name:"Eckbadewanne 140\u00d7140", short:"Eckwanne", layer:"floor", w:140, d:140, h:60, ws:[130,140,150], p:[250,500,1000], fronts:0, glyph:"tubc", scale:0},
+  {t:"bt_shower90", cat:"bath", name:"Dusche 90\u00d790 (Wanne, Kabine, Armatur)", short:"Dusche", layer:"floor", w:90, d:90, h:200, ws:[80,90,100], p:[250,500,1000], fronts:0, glyph:"shower", scale:0},
+  {t:"bt_shower120", cat:"bath", name:"Dusche 120\u00d790", short:"Dusche", layer:"floor", w:120, d:90, h:200, ws:[100,120,140], p:[300,600,1200], ref:120, fronts:0, glyph:"shower"},
+  {t:"bt_walkin", cat:"bath", name:"Walk-in-Dusche 140\u00d790", short:"Walk-in", layer:"floor", w:140, d:90, h:200, ws:[120,140,160], p:[350,700,1400], ref:140, fronts:0, glyph:"shower"},
+  {t:"bt_showerq", cat:"bath", name:"Viertelkreis-Dusche 90\u00d790", short:"Dusche", layer:"floor", w:90, d:90, h:200, ws:[80,90,100], p:[230,450,900], fronts:0, glyph:"showerq", scale:0},
+  {t:"bt_radiator", cat:"bath", name:"Handtuchheizk\u00f6rper", short:"HK", layer:"wall", w:60, d:10, h:120, ws:[50,60,75], p:[50,120,300], fronts:0, scale:0},
+  {t:"sa_sauna2", cat:"bath", name:"Saunakabine 2 Personen (inkl. Ofen)", short:"Sauna", layer:"tall", w:150, d:150, h:200, ws:[120,150,180], p:[1800,3000,5500], fronts:0, front:1, glyph:"sauna", scale:0},
+  {t:"sa_sauna4", cat:"bath", name:"Saunakabine 3\u20134 Personen (inkl. Ofen)", short:"Sauna", layer:"tall", w:200, d:200, h:205, ws:[180,200,220], p:[2500,4200,7500], fronts:0, front:1, glyph:"sauna", scale:0},
+  {t:"sa_infra", cat:"bath", name:"Infrarotkabine 2 Personen", short:"Infrarot", layer:"tall", w:120, d:105, h:190, ws:[100,120,150], p:[700,1200,2500], fronts:0, front:1, glyph:"sauna", scale:0},
+  {t:"sa_lounger", cat:"bath", name:"Ruheliege", short:"Liege", layer:"floor", w:200, d:70, h:40, ws:[190,200], p:[100,250,600], fronts:0, scale:0},
+  {t:"sa_plunge", cat:"bath", name:"Kneipp-/Tauchbecken", short:"Becken", layer:"floor", shape:"round", w:100, d:100, h:110, ws:[80,100,120], p:[600,1200,2500], fronts:0, scale:0},
+  // Bestand BILLY (IKEA DE-Preise nur zur Info; standardm\u00e4\u00dfig \u201evorhanden\u201c)
+  {t:"billy80", cat:"billy", name:"BILLY Regal 80\u00d728\u00d7202", short:"BILLY", layer:"floor", w:80, d:28, h:202, ws:[80], p:[69,69,69], fronts:0, front:1, owned:1, opts:[OPT_BILLY_DOORS,OPT_BILLY_TOP], scale:0, glyph:"billy"},
+  {t:"billy40", cat:"billy", name:"BILLY Regal 40\u00d728\u00d7202", short:"BILLY", layer:"floor", w:40, d:28, h:202, ws:[40], p:[49,49,49], fronts:0, front:1, owned:1, opts:[OPT_BILLY_DOORS,OPT_BILLY_TOP], scale:0, glyph:"billy"},
+  {t:"billy80l", cat:"billy", name:"BILLY Regal niedrig 80\u00d728\u00d7106", short:"BILLY", layer:"floor", w:80, d:28, h:106, ws:[80], p:[45,45,45], fronts:0, front:1, owned:1, opts:[OPT_BILLY_DOORS], scale:0, glyph:"billy"},
+  {t:"billy40l", cat:"billy", name:"BILLY Regal niedrig 40\u00d728\u00d7106", short:"BILLY", layer:"floor", w:40, d:28, h:106, ws:[40], p:[35,35,35], fronts:0, front:1, owned:1, opts:[OPT_BILLY_DOORS], scale:0, glyph:"billy"},
+  {t:"billy_corner", cat:"billy", name:"BILLY Eckregal (Eckkombination)", short:"BILLY Eck", layer:"floor", shape:"L", w:108, w2:108, d:28, h:202, ws:[80,95,108,120], p:[150,150,150], fronts:0, front:1, owned:1, opts:[OPT_BILLY_DOORS,OPT_BILLY_TOP], scale:0, glyph:"billy"},
+  // Sonstiges
+  {t:"ms_radiator", cat:"misc", name:"Heizk\u00f6rper", short:"HK", layer:"floor", w:80, d:10, h:60, ws:[40,60,80,100,120], p:[0,0,0], fronts:0, owned:1, scale:0},
+  {t:"ms_block", cat:"misc", name:"Freie Fl\u00e4che / Hindernis", short:"", layer:"floor", w:50, d:50, h:100, ws:[30,50,100], p:[0,0,0], fronts:0, owned:1, scale:0},
+  {t:"ms_boiler", cat:"misc", name:"Heizkessel / Gastherme", short:"Heizung", layer:"floor", w:60, d:60, h:180, ws:[45,60,80], p:[2500,4500,8000], fronts:0, owned:1, scale:0},
+  {t:"ms_storage", cat:"misc", name:"Warmwasserspeicher", short:"WW", layer:"floor", shape:"round", w:60, d:60, h:160, ws:[50,60,70], p:[600,1000,1800], fronts:0, owned:1, scale:0},
+  {t:"ms_tank", cat:"misc", name:"\u00d6ltank", short:"Tank", layer:"floor", w:200, d:70, h:150, ws:[100,150,200], p:[0,0,0], fronts:0, owned:1, scale:0},
+  {t:"ms_pillar", cat:"misc", name:"St\u00fctze / Schacht", short:"", layer:"floor", w:25, d:25, h:250, ws:[20,25,30], p:[0,0,0], fronts:0, owned:1, scale:0}
+];
+const CAT_BY_T = Object.fromEntries(CATALOG.map(c=>[c.t,c]));
+
+const EXTRAS_DEF = {
+  worktop:{name:"Arbeitsplatte Laminat 38 mm (je lfm)", p:[23,33,90]},
+  plinth:{name:"Sockelblende (je lfm)", p:[5,9,18]},
+  handle:{name:"Griffe (je St\u00fcck)", p:[1.5,4,12]}
+};
+const LEVELS = [["b","Budget"],["m","Mittel"],["p","Premium"]];
+const LVL_IDX = {b:0,m:1,p:2};
+const LVL_HINT = {
+  b:"Polnische Modulk\u00fcchen (z. B. Halmar, Pragma, Allegro-H\u00e4ndler): 16-mm-Spanplatte, oft nur 44\u201350 cm tief.",
+  m:"IKEA METOD mit Veddinge-Fronten (Preise IKEA.pl). IKEA liefert nicht nach DE \u2013 Abholung in Polen oder Spedition.",
+  p:"Delinia iD, IKEA mit Premium-Fronten oder polnische Ma\u00dfanfertiger (z. B. Komandor, W\u00f3jcik). Gesch\u00e4tzt."
+};
+
+/* ====================================================================
+   Beispielbelegungen (globale Koordinaten des jeweiligen Hauses)
+   ==================================================================== */
+function ex(t,x,y,rot,extra){const c=CAT_BY_T[t];return Object.assign({t,x,y,rot:rot||0,w:c.w,d:c.d,h:c.h,w2:c.w2||0,opts:{},owned:!!c.owned},extra||{})}
+const K9=(t,x,y,rot,extra)=>ex(t,r1(x-678.6),r1(y+213.6),rot,extra); // lokale Koordinaten K\u00fcche Nr. 9
+const EXAMPLES = {
+  kg:[
+    ex("ap_wm",-678.6,213.6,0), ex("ap_dryer",-618.6,213.6,0), ex("hwr_laundry",-558.6,213.6,0,{w:40}),
+    ex("ms_boiler",-361.6,895,180), ex("bt_wc_floor",-760,887,180),
+    ex("sa_sauna4",-1256.6,213.6,0), ex("bt_shower90",-1256.6,460,0), ex("sa_lounger",-1256.6,600,270), ex("sa_lounger",-1170,600,270)
+  ],
+  eg:[
+    // Nr. 9 K\u00fcche
+    K9("base_drawer3",0,0,0,{w:50}), K9("base_sink",50,0,0,{w:80}), K9("ap_dw45",130,0,0), K9("top_sink",50,4,0,{w:80}),
+    K9("base_hob",0,60,270,{w:60}), K9("ap_hob",3,60,270), K9("base_door1",0,120,270,{w:60}), K9("base_apoth",0,180,270,{w:30}),
+    K9("wall_door2",0,60,270,{w:60,d:33}), K9("ap_hood",0,120,270), K9("wall_door1",0,180,270,{w:30}),
+    K9("tall_fridge",124,214,90), K9("billy40",154,90,90,{opts:{doors:"oxberg"}}),
+    // Nr. 9 Wohnen, Bad, Kaminzimmer, Flur (Bestand als \u201evorhanden\u201c)
+    ex("lv_sofa3",-1256.6,450,270), ex("lv_coffee",-1120,530,90), ex("lv_tv",-830.4,380,90), ex("billy_corner",-1256.6,213.6,0,{opts:{doors:"oxberg"}}),
+    ex("billy80",-1100,927,180,{opts:{doors:"oxberg"}}), ex("billy80",-1020,927,180,{opts:{doors:"oxberg"}}),
+    ex("bt_tubcorner",-202.8,213.6,90,{owned:true}), ex("bt_basin120",-483.8,250,270,{owned:true}), ex("bt_wc",-330,453.9,180,{owned:true}), ex("bt_showerq",-152.8,418.9,90,{owned:true}),
+    ex("lv_armchair",-330,800,0), ex("lv_armchair",-230,800,0), ex("billy80",-90.8,780,90,{opts:{doors:"oxberg"}}),
+    ex("dl_wardrobe",-772.8,700,270),
+    // Nr. 9a K\u00fcche / Essen
+    ex("tall_fridge",0,200,270), ex("tall_oven",0,260,270), ex("base_drawer3",0,320,270), ex("base_sink",0,380,270,{w:80}), ex("top_sink",4,380,270,{w:80}), ex("ap_dw60",0,460,270),
+    ex("wall_door2",0,320,270,{w:60}), ex("wall_door2",0,380,270,{w:80}),
+    ex("tb_island",100,430,0,{w:180,d:90}), ex("ap_hob",160,440,0),
+    ex("tb_table",146,60,0,{w:180,d:90}), ex("tb_chair",160,8,180), ex("tb_chair",213,8,180), ex("tb_chair",266,8,180), ex("tb_chair",160,155,0), ex("tb_chair",213,155,0), ex("tb_chair",266,155,0),
+    // Nr. 9a HW, Diele, Wohnen
+    ex("hwr_sinkbase",648,30,90), ex("hwr_tower",641,90,90), ex("hwr_wall",671,30,90,{w:60}), ex("ap_freezer",495.5,0,270), ex("hwr_shelf",495.5,70,270,{w:80}),
+    ex("dl_shoe",495.5,490,270), ex("dl_wardrobe",495.5,600,270), ex("dl_panel",495.5,700,270,{w:80}),
+    ex("lv_sofa3",611,900,90), ex("lv_coffee",500,955,90), ex("lv_armchair",360,1000,270), ex("lv_rug",450,920,90), ex("lv_tv",0,860,270), ex("lv_sideboard",0,1060,270,{w:120})
+  ],
+  dg:[
+    ex("bd_double180",-1000,400,0), ex("bd_night",-1045,400,0), ex("bd_night",-810,400,0), ex("bd_ward3",-751.3,400,90),
+    ex("bd_single",-270,440,90), ex("bd_desk",-300,650,0), ex("bd_chair",-270,720,0),
+    ex("bt_wc",-672.4,400,270), ex("bt_shower90",-513.7,393,0), ex("bt_basin60",-560,271,0),
+    ex("bd_double160",268,0,0), ex("bd_night",223,0,0), ex("bd_night",438,0,0), ex("bd_ward2",443,284.5,180),
+    ex("bd_single",600,984,0), ex("bd_desk",214,1134,180), ex("bd_chair",244,1065,0), ex("bd_ward2",400,848.5,0)
+  ],
+  custom:[]
+};
+
+/* ====================================================================
+   Zustand, Verlauf, Speicherung
+   ==================================================================== */
+const LS_KEY="kuechenplaner.schmiedeweg.v1";
+let uidSeq=1; const nid=()=>"i"+Date.now().toString(36)+(uidSeq++);
+function freshFloorState(fid){
+  const items=(EXAMPLES[fid]||[]).map(o=>Object.assign({},o,{id:nid(),opts:Object.assign({},o.opts)}));
+  return {active:"A",variants:{A:{name:fid==="custom"?"Variante A":"Beispiel (Variante A)",items}},dims:null};
+}
+function defaultState(){
+  const floors={}; FLOOR_IDS.forEach(f=>floors[f]=freshFloorState(f));
+  return {v:3,areaNames:{},view:"h9a_kueche",level:"m",kurs:4.40,kursDate:"Nov. 2026",kursManual:0,inCur:"PLN",delivery:250,smallPct:5,worktopAuto:1,showWall:1,showTop:1,floors,priceOv:{},updated:0};
+}
+// Stand aus Version 1 (getrennte R\u00e4ume) in gemeinsamen Grundriss \u00fcberf\u00fchren
+function migrate(o){
+  if(!o) return o;
+  if(o.v===2) return migrate3(o);
+  if(o.v===3) return o;
+  if(o.v!==1||!o.rooms) return null;
+  const n=Object.assign({},o,{v:2}); delete n.rooms; delete n.room;
+  n.floors={};
+  if(o.rooms.h9_kueche) n.floors.h9=o.rooms.h9_kueche;
+  if(o.rooms.custom) n.floors.custom=o.rooms.custom;
+  const k=o.rooms.h9a_kueche, h=o.rooms.h9a_hwr;
+  if(k||h){ const vars={}; const keys=new Set([...Object.keys((k||{}).variants||{}),...Object.keys((h||{}).variants||{})]);
+    keys.forEach(K=>{ const kv=k&&k.variants[K], hv=h&&h.variants[K];
+      vars[K]={name:(kv||hv).name, items:[...(kv?kv.items:[]), ...(hv?hv.items.map(i=>Object.assign({},i,{x:i.x+495.5})):[])]} });
+    n.floors.h9a={active:(k||h).active,variants:vars,dims:null};
+  }
+  n.view=({h9_kueche:"h9_kueche",h9a_kueche:"h9a_kueche",h9a_hwr:"h9a_hwr",custom:"custom"})[o.room]||"h9a_kueche";
+  return migrate3(n);
+}
+// Version 2 (Nr. 9 und 9a getrennt) -> Version 3 (Geschosse KG/EG/DG \u00fcber beide H\u00e4user)
+function migrate3(o){
+  const n=Object.assign({},o,{v:3,areaNames:o.areaNames||{}}); const fl=o.floors||{}; n.floors={};
+  const a=fl.h9, b=fl.h9a;
+  if(a||b){ const vars={}; const keys=new Set([...Object.keys((a||{}).variants||{}),...Object.keys((b||{}).variants||{})]);
+    keys.forEach(K=>{ const av=a&&a.variants[K], bv=b&&b.variants[K];
+      vars[K]={name:(bv||av).name, items:[...(av?av.items.map(i=>Object.assign({},i,{x:r1(i.x-678.6),y:r1(i.y+213.6)})):[]), ...(bv?bv.items:[])]} });
+    n.floors.eg={active:(b||a).active,variants:vars,dims:null};
+  }
+  if(fl.custom) n.floors.custom=fl.custom;
+  n.view=({h9a_all:"eg_all"})[o.view]||o.view;
+  return n;
+}
+let S=defaultState();
+let sel=null;
+const hist=[],redo=[];
+function snapshot(){return JSON.stringify(S.floors[floorId()])}
+function pushHist(){hist.push({floor:floorId(),data:snapshot()}); if(hist.length>60)hist.shift(); redo.length=0; updUndo()}
+function undo(){const h=hist.pop(); if(!h)return; redo.push({floor:h.floor,data:JSON.stringify(S.floors[h.floor])}); S.floors[h.floor]=JSON.parse(h.data); sel=null; changed(true)}
+function redoF(){const h=redo.pop(); if(!h)return; hist.push({floor:h.floor,data:JSON.stringify(S.floors[h.floor])}); S.floors[h.floor]=JSON.parse(h.data); sel=null; changed(true)}
+function updUndo(){$("#undoBtn").disabled=!hist.length;$("#redoBtn").disabled=!redo.length}
+
+const $=q=>document.querySelector(q);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtE=v=>(Math.round(v)).toLocaleString("de-DE")+" \u20ac";
+const fmtP=v=>(Math.round(v)).toLocaleString("de-DE")+" z\u0142";
+const fmtCm=v=>(Math.round(v*10)/10).toLocaleString("de-DE");
+
+let db=null, dbDoc=null, saveTimer=null, syncMode="local";
+function setStatus(t){$("#saveStatus").innerHTML=t}
+function loadLocal(){try{const raw=localStorage.getItem(LS_KEY); if(raw){const o=migrate(JSON.parse(raw)); if(o&&o.v===3) return o;}}catch(e){} return null}
+function mergeLoaded(o){
+  o=migrate(o); const d=defaultState(); if(!o) return d;
+  const st=Object.assign(d,o); st.floors=Object.assign(d.floors,o.floors||{});
+  FLOOR_IDS.forEach(f=>{ if(!st.floors[f]||!st.floors[f].variants) st.floors[f]=freshFloorState(f) });
+  if(!VIEW_BY_ID[st.view]) st.view="h9a_kueche";
+  return st;
+}
+function scheduleSave(){
+  S.updated=Date.now();
+  try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){}
+  if(dbDoc){
+    clearTimeout(saveTimer); setStatus("Speichert \u2026");
+    saveTimer=setTimeout(async()=>{
+      try{await dbDoc.set({json:JSON.stringify(S),updated:S.updated}); setStatus("<b>Gespeichert</b> in deinem Konto")}
+      catch(e){setStatus("Nur lokal gespeichert"); }
+    },900);
+  } else setStatus(syncMode==="local"?"Gespeichert in diesem Browser":"Gespeichert");
+}
+async function initCloud(){
+  if(!window.claude||!window.claude.use){setStatus("Gespeichert in diesem Browser");return}
+  try{
+    const [d,u]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!d||!u){setStatus("Gespeichert in diesem Browser");return}
+    const id=await u.id(); if(!id){setStatus("Gespeichert in diesem Browser");return}
+    db=d; dbDoc=db.collection("data/users/"+id).doc("kuechenplaner");
+    const snap=await Promise.race([dbDoc.get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),10000))]);
+    if(snap&&snap.exists){
+      const data=snap.data()||{};
+      if(data.json && (data.updated||0)>(S.updated||0)){
+        try{S=mergeLoaded(JSON.parse(data.json)); sel=null; hist.length=0; redo.length=0; renderAll(); fit(); toast("Stand aus deinem Konto geladen")}catch(e){}
+      } else if((S.updated||0)>(data.updated||0)) scheduleSave();
+    } else if(S.updated) scheduleSave();
+    syncMode="cloud"; setStatus("<b>Gespeichert</b> in deinem Konto");
+  }catch(e){dbDoc=null; setStatus("Gespeichert in diesem Browser")}
+}
+
+/* ====================================================================
+   Grundriss-, Bereichs- und Element-Hilfsfunktionen
+   ==================================================================== */
+function floorId(){return VIEW_BY_ID[S.view].floor}
+function floor(){return buildFloor(floorId())}
+function area(){const f=floor(); return f.areas.find(a=>a.id===S.view)||f.areas[0]}
+function fstate(){return S.floors[floorId()]}
+function allItems(){const fs=fstate(); return fs.variants[fs.active].items}
+function getItem(id){return allItems().find(i=>i.id===id)}
+function def(it){return CAT_BY_T[it.t]}
+function localDims(it){const c=def(it); return c.shape==="L"?{lw:it.w,ld:it.w2||it.w}:{lw:it.w,ld:it.d}}
+function bbox(it){const {lw,ld}=localDims(it); const sw=(it.rot%180)!==0; return {x:it.x,y:it.y,w:sw?ld:lw,h:sw?lw:ld}}
+function toWorld(it,lx,ly){const {lw,ld}=localDims(it); const b=bbox(it); const a=it.rot*Math.PI/180; const cx=lx-lw/2, cy=ly-ld/2;
+  return [b.x+b.w/2+cx*Math.cos(a)-cy*Math.sin(a), b.y+b.h/2+cx*Math.sin(a)+cy*Math.cos(a)]}
+function rects(it){
+  const c=def(it); let loc;
+  if(c.shape==="L") loc=[[0,0,it.w,it.d],[0,0,it.d,it.w2||it.w]]; else loc=[[0,0,it.w,it.d]];
+  return loc.map(([x,y,w,h])=>{const p1=toWorld(it,x,y),p2=toWorld(it,x+w,y+h); return {x:Math.min(p1[0],p2[0]),y:Math.min(p1[1],p2[1]),w:Math.abs(p2[0]-p1[0]),h:Math.abs(p2[1]-p1[1])}});
+}
+function inPoly(x,y,poly){let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c} return c}
+function inEditable(f,x,y){return f.spaces.some(s=>!s.noEdit&&inPoly(x,y,s.poly))}
+function inAnySpace(f,x,y){return f.spaces.some(s=>inPoly(x,y,s.poly))}
+function inRect(r,x,y){return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
+function areaOf(f,it){const b=bbox(it); const cx=b.x+b.w/2, cy=b.y+b.h/2; const a=f.areas.find(a=>!a.all&&(a.poly?inPoly(cx,cy,a.poly):inRect(a.rect,cx,cy))); return a?a.id:null}
+function aName(a){return (S.areaNames&&S.areaNames[a.id])||a.name}
+function aLabel(a){const n=S.areaNames&&S.areaNames[a.id]; return n?(a.label.split("\u00b7")[0].trim()+" \u00b7 "+n):a.label}
+function viewItems(){const f=floor(), a=area(); if(a.all||f.areas.length===1) return allItems(); return allItems().filter(it=>areaOf(f,it)===a.id)}
+function isActive(f,a,it){return a.all||f.areas.length===1||areaOf(f,it)===a.id}
+const LAYER_COLLIDE={base:["base","tall","floor"],tall:["base","tall","floor","wall"],floor:["base","tall","floor"],wall:["wall","tall"],top:[],rug:[]};
+function overlap(a,b){return a.x<b.x+b.w-0.5&&b.x<a.x+a.w-0.5&&a.y<b.y+b.h-0.5&&b.y<a.y+a.h-0.5}
+function bboxPts(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]); const x=Math.min(...xs),y=Math.min(...ys); return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
+function doorZone(d){const L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]); return bboxPts([d.a,d.b,[d.a[0]+d.sw[0]*L,d.a[1]+d.sw[1]*L],[d.b[0]+d.sw[0]*L,d.b[1]+d.sw[1]*L]])}
+function winZone(w){const Z=30; return bboxPts([w.a,w.b,[w.a[0]-w.out[0]*Z,w.a[1]-w.out[1]*Z],[w.b[0]-w.out[0]*Z,w.b[1]-w.out[1]*Z]])}
+function problems(){
+  const out={}; const f=floor(); const its=allItems();
+  its.forEach(it=>{
+    const c=def(it); if(c.noPlace) return;
+    const L=c.layer; const rs=rects(it); const msgs=[];
+    rs.forEach(q=>{ const e=0.8; const pts=[[q.x+e,q.y+e],[q.x+q.w-e,q.y+e],[q.x+e,q.y+q.h-e],[q.x+q.w-e,q.y+q.h-e],[q.x+q.w/2,q.y+e],[q.x+q.w/2,q.y+q.h-e],[q.x+e,q.y+q.h/2],[q.x+q.w-e,q.y+q.h/2],[q.x+q.w/2,q.y+q.h/2]];
+      if(pts.some(p=>!inEditable(f,p[0],p[1]))) msgs.push("ragt in eine Wand / aus dem Raum") });
+    if(L!=="wall"&&L!=="top"&&L!=="rug") f.obstacles.forEach(o=>rs.forEach(q=>{if(overlap(q,o))msgs.push(o.kind==="void"?"steht im "+o.label:"\u00fcberdeckt "+(o.label||(o.kind==="stair"?"Treppe":"Schornstein")))}));
+    if(L!=="top"&&L!=="rug") (f.slopeZones||[]).forEach(z=>{ if(it.h>z.maxH&&rs.some(q=>overlap(q,z))) msgs.push(`Dachschr\u00e4ge: hier unter ${(z.maxH/100).toLocaleString("de-DE",{minimumFractionDigits:1})} m Raumh\u00f6he (M\u00f6bel ${fmtCm(it.h)} cm hoch)`) });
+    if(L!=="top"&&L!=="rug"&&!["table","misc"].includes(c.cat)) f.windows.filter(w=>w.full&&(w.out[0]===0||w.out[1]===0)).forEach(w=>{const z=winZone(w); rs.forEach(q=>{if(overlap(q,z))msgs.push("steht vor bodentiefem Fenster")})});
+    if(L!=="wall"&&L!=="top"&&L!=="rug") f.doors.filter(d=>!d.open).forEach(d=>{const z=doorZone(d); rs.forEach(q=>{if(overlap(q,z))msgs.push("im Schwenkbereich der T\u00fcr \u201e"+d.label+"\u201c")})});
+    its.forEach(o=>{ if(o===it||def(o).noPlace) return; const OL=def(o).layer; if(!(LAYER_COLLIDE[L]||[]).includes(OL)) return;
+      if(rects(o).some(p=>rs.some(q=>overlap(p,q)))) msgs.push("\u00fcberschneidet \u201e"+def(o).name+"\u201c") });
+    if(msgs.length) out[it.id]=[...new Set(msgs)];
+  });
+  return out;
+}
+
+/* ====================================================================
+   Preise (Overrides in Eingabew\u00e4hrung, Rechnung in EUR)
+   ==================================================================== */
+function ovEUR(o){ if(!o) return null; if(Array.isArray(o)) return o; return o.c==="PLN"?o.p.map(v=>v/S.kurs):o.p }
+function pBase(t){return ovEUR(S.priceOv[t])||CAT_BY_T[t].p}
+function extraP(k){return ovEUR(S.priceOv["x_"+k])||EXTRAS_DEF[k].p}
+function toCur(eur,c){return c==="PLN"?eur*S.kurs:eur}
+function itemLevel(it){return it.level||S.level}
+function itemPrice(it){
+  if(it.owned) return 0;
+  if(typeof it.price==="number") return it.priceCur==="PLN"?it.price/S.kurs:it.price;
+  const c=def(it); const li=LVL_IDX[itemLevel(it)]; let v=pBase(it.t)[li];
+  if(c.perM) v=v*(it.w/100)*(it.d>60?it.d/60:1);
+  else if(c.scale!==0 && c.ref) v=v*(0.45+0.55*it.w/c.ref);
+  (c.opts||[]).forEach(o=>{const ch=o.ch.find(x=>x[0]===(it.opts||{})[o.key]); if(ch) v+=ch[2][li]});
+  return Math.max(0,v);
+}
+function counterLen(it){ const c=def(it); if(!c.counter) { if((c.t==="ap_wm"||c.t==="ap_dryer")&&it.opts&&it.opts.counter==="yes") return it.w; return 0 }
+  if(c.shape==="L") return it.w+(it.w2||it.w)-it.d; return it.w }
+function costsFor(its){
+  const li=LVL_IDX[S.level]; const groups={};
+  let fronts=0, ctr=0, plinth=0;
+  its.forEach(it=>{const c=def(it); (groups[c.cat]=groups[c.cat]||[]).push(it);
+    if(!it.owned){ if(["base","corner","wall","tall","hwr"].includes(c.cat)||c.t==="tb_island") fronts+=c.fronts||0; ctr+=counterLen(it); if((c.layer==="base"||c.layer==="tall")&&c.cat!=="appl"&&c.t!=="tb_island") plinth+=(c.shape==="L"? it.w+(it.w2||it.w):it.w) }});
+  const manualTop=its.some(it=>it.t==="top_board");
+  const lines=[]; let sum=0;
+  CATS.forEach(cat=>{ const g=groups[cat.id]; if(!g) return; let st=0; g.forEach(it=>st+=itemPrice(it)); lines.push({grp:cat.name,sub:st,items:g}); sum+=st });
+  const ex=[];
+  if(S.worktopAuto&&!manualTop&&ctr>0){const m=Math.ceil(ctr*1.1/10)/10; ex.push({name:`Arbeitsplatte ca. ${m.toLocaleString("de-DE")} lfm (inkl. 10 % Verschnitt)`,v:m*extraP("worktop")[li]})}
+  if(plinth>0){const m=Math.ceil(plinth/10)/10; ex.push({name:`Sockelblende ca. ${m.toLocaleString("de-DE")} lfm`,v:m*extraP("plinth")[li]})}
+  if(fronts>0) ex.push({name:`Griffe ${fronts} St\u00fcck`,v:fronts*extraP("handle")[li]});
+  let exSum=ex.reduce((a,b)=>a+b.v,0);
+  const small=(sum+exSum)*(S.smallPct/100); if(small>0) ex.push({name:`Montagematerial, Kleinteile (${S.smallPct} %)`,v:small});
+  return {lines,ex,sum,ctr,fronts,total:sum+ex.reduce((a,b)=>a+b.v,0)};
+}
+function costs(){const C=costsFor(viewItems()); if(S.delivery>0&&C.lines.length){C.ex.push({name:"Lieferung / Spedition nach DE (pauschal)",v:+S.delivery}); C.total+= +S.delivery} return C}
+
+/* ====================================================================
+   Zeichnen (SVG in cm)
+   ==================================================================== */
+const svg=$("#plan");
+let view={x:-60,y:-60,s:1};
+function svgSize(){const r=svg.getBoundingClientRect(); return {w:r.width||300,h:r.height||300,l:r.left,t:r.top}}
+function fit(){const a=area(); const r=a.rect; const z=svgSize(); const m=55; const s=Math.min((z.w-24)/(r[2]+2*m),(z.h-70)/(r[3]+2*m)); view.s=Math.max(0.15,s);
+  view.x=r[0]+r[2]/2-z.w/2/view.s; view.y=r[1]+r[3]/2-z.h/2/view.s-14/view.s; draw()}
+function applyView(){const z=svgSize(); svg.setAttribute("viewBox",`${view.x} ${view.y} ${z.w/view.s} ${z.h/view.s}`)}
+function toCm(cx,cy){const z=svgSize(); return [view.x+(cx-z.l)/view.s, view.y+(cy-z.t)/view.s]}
+const ptsStr=p=>p.map(q=>q.join(",")).join(" ");
+const NSW='stroke-width="1" vector-effect="non-scaling-stroke"';
+function drawFloor(f,a){
+  let g=`<defs><pattern id="g10" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="var(--grid)" stroke-width="0.6"/></pattern>
+    <pattern id="g50" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="var(--grid-major)" stroke-width="0.9"/></pattern>
+    <pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V14" stroke="var(--muted)" stroke-width="1.2" stroke-opacity=".5"/></pattern></defs>`;
+  f.outline.forEach(p=>g+=`<polygon points="${ptsStr(p)}" fill="var(--wall)"/>`);
+  f.spaces.forEach(s=>{ g+=`<polygon points="${ptsStr(s.poly)}" fill="var(--paper)"/>`; if(!s.noEdit) g+=`<polygon points="${ptsStr(s.poly)}" fill="url(#g10)"/><polygon points="${ptsStr(s.poly)}" fill="url(#g50)"/>`;
+    else { const b=bboxPts(s.poly); g+=`<polygon points="${ptsStr(s.poly)}" fill="var(--grid-major)"/><text x="${b.x+b.w/2+8}" y="${b.y+b.h/2}" font-size="${12/view.s}" text-anchor="middle" fill="var(--muted)">${esc(s.label)}</text><text x="${b.x+b.w/2+8}" y="${b.y+b.h/2+14/view.s}" font-size="${10/view.s}" text-anchor="middle" fill="var(--muted)">${esc(s.sub||"")}</text>` } });
+  // Dachschr\u00e4gen
+  (f.slopeZones||[]).forEach(z=>{ g+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="var(--fg)" fill-opacity="${z.maxH<=100?0.07:0.035}" pointer-events="none"/>` });
+  (f.slopeLines||[]).forEach(l=>{ const vert=Math.abs(l.a[0]-l.b[0])<1; g+=`<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="var(--accent)" stroke-opacity=".7" stroke-dasharray="7 5" ${NSW}/>`;
+    const tx=vert?l.a[0]:l.a[0]+8/view.s, ty=vert?l.a[1]+12/view.s:l.a[1]-4/view.s;
+    g+=`<text x="${tx}" y="${ty}" font-size="${9.5/view.s}" fill="var(--accent)" ${vert?`text-anchor="middle"`:""}>${esc(l.t)}</text>` });
+  // Raumnamen
+  if(f.areas.length>1) f.areas.filter(x=>!x.all).forEach(x=>{ const r=x.rect; const cx=r[0]+r[2]/2, cy=r[1]+r[3]/2;
+    g+=`<text x="${cx}" y="${cy}" font-size="${14/view.s}" font-weight="600" text-anchor="middle" fill="var(--fg)" fill-opacity=".2" pointer-events="none">${esc(aName(x))}</text>`+(x.m2?`<text x="${cx}" y="${cy+15/view.s}" font-size="${10.5/view.s}" text-anchor="middle" fill="var(--fg)" fill-opacity=".24" pointer-events="none">${esc(x.m2)}</text>`:"") });
+  // Hindernisse
+  f.obstacles.forEach(o=>{
+    if(o.kind==="void"){ g+=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--paper)"/><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="url(#hatch)" stroke="var(--muted)" stroke-dasharray="5 4" ${NSW}/><text x="${o.x+o.w/2}" y="${o.y+o.h/2}" font-size="${10.5/view.s}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)" paint-order="stroke" stroke="var(--paper)" stroke-width="${4/view.s}">${esc(o.label)}</text>`; return }
+    if(o.kind==="block"){ g+=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--wall)"/>`+(o.label?`<text x="${o.x+o.w/2}" y="${o.y+o.h+11/view.s}" font-size="${10/view.s}" text-anchor="middle" fill="var(--muted)">${esc(o.label)}</text>`:""); return }
+    if(o.kind==="column"){ g+=`<circle cx="${o.x+o.w/2}" cy="${o.y+o.h/2}" r="${o.w/2}" fill="var(--wall)"/><text x="${o.x+o.w+5/view.s}" y="${o.y+o.h/2}" font-size="${10/view.s}" dominant-baseline="middle" fill="var(--muted)">St\u00fctze \u00d8${o.w}</text>`; return }
+    let steps=""; if(o.kind==="stair"){for(let y=o.y+18.7;y<o.y+o.h;y+=18.7) steps+=`<line x1="${o.x}" y1="${y}" x2="${o.x+o.w}" y2="${y}" stroke="var(--muted)" ${NSW}/>`}
+    g+=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--grid-major)" stroke="var(--muted)" ${NSW}/>${steps}`+
+      (o.label?`<text x="${o.x+o.w/2}" y="${o.y+o.h/2}" font-size="${12/view.s}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)" paint-order="stroke" stroke="var(--grid-major)" stroke-width="${4/view.s}">${esc(o.label)}</text>`:"") });
+  // Fenster
+  f.windows.forEach(w=>{ const t=T, o=w.out; const q=[w.a,w.b,[w.b[0]+o[0]*t,w.b[1]+o[1]*t],[w.a[0]+o[0]*t,w.a[1]+o[1]*t]];
+    g+=`<polygon points="${ptsStr(q)}" fill="var(--window)" stroke="var(--wall)" ${NSW}/><line x1="${w.a[0]+o[0]*t/2}" y1="${w.a[1]+o[1]*t/2}" x2="${w.b[0]+o[0]*t/2}" y2="${w.b[1]+o[1]*t/2}" stroke="var(--wall)" ${NSW}/>`;
+    if(w.full&&(o[0]===0||o[1]===0)){ const z=winZone(w); g+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="var(--window)" fill-opacity=".18"/>` } });
+  // T\u00fcren
+  f.doors.forEach(d=>{ const s=d.sw, t=d.t; const q=[d.a,d.b,[d.b[0]-s[0]*t,d.b[1]-s[1]*t],[d.a[0]-s[0]*t,d.a[1]-s[1]*t]];
+    g+=`<polygon points="${ptsStr(q)}" fill="var(--paper)"/>`;
+    const lx=(d.a[0]+d.b[0])/2-s[0]*(t/2), ly=(d.a[1]+d.b[1])/2-s[1]*(t/2);
+    if(!d.open){ const H=d.hinge==="a"?d.a:d.b, O=d.hinge==="a"?d.b:d.a; const L=Math.hypot(O[0]-H[0],O[1]-H[1]);
+      const leaf=[H[0]+s[0]*L,H[1]+s[1]*L]; let pts=[]; for(let i=0;i<=16;i++){const th=i/16*Math.PI/2; pts.push([H[0]+(O[0]-H[0])*Math.cos(th)+s[0]*L*Math.sin(th), H[1]+(O[1]-H[1])*Math.cos(th)+s[1]*L*Math.sin(th)])}
+      g+=`<line x1="${H[0]}" y1="${H[1]}" x2="${leaf[0]}" y2="${leaf[1]}" stroke="var(--door)" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${ptsStr(pts)}" fill="none" stroke="var(--door)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` }
+    else g+=`<line x1="${d.a[0]}" y1="${d.a[1]}" x2="${d.b[0]}" y2="${d.b[1]}" stroke="var(--door)" stroke-dasharray="3 3" ${NSW}/>`;
+    const vert=Math.abs(d.a[0]-d.b[0])<1;
+    g+=`<text x="${lx}" y="${ly}" font-size="${9.5/view.s}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)" paint-order="stroke" stroke="var(--paper)" stroke-width="${3/view.s}" ${vert?`transform="rotate(-90 ${lx} ${ly})"`:""}>${esc(d.label||"T\u00fcr")}</text>` });
+  return g;
+}
+function drawAreaFrame(f,a){
+  const r=a.rect; const fs=11/view.s; let g="";
+  if(!a.all&&f.areas.length>1){
+    g+=`<path d="M${view.x-5000} ${view.y-5000}h20000v20000h-20000z M${r[0]} ${r[1]}v${r[3]}h${r[2]}v${-r[3]}z" fill="var(--paper)" fill-opacity=".62" fill-rule="evenodd" pointer-events="none"/>`;
+    g+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="8 5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  }
+  const off=T+22/view.s;
+  if(a.all){ f.outline.forEach(o=>{ const b=bboxPts(o); const o2=14/view.s; g+=dimLine(b.x,b.y-o2,b.x+b.w,b.y-o2,fmtCm(b.w),fs,"h")+dimLine(b.x-o2,b.y,b.x-o2,b.y+b.h,fmtCm(b.h),fs,"v") }); }
+  else if(f.rectDims){ g+=dimLine(0,-off,f.W,-off,fmtCm(f.W),fs,"h")+dimLine(-off,0,-off,f.D,fmtCm(f.D),fs,"v"); }
+  else { const o2=12/view.s; g+=dimLine(r[0],r[1]-o2-T,r[0]+r[2],r[1]-o2-T,fmtCm(r[2]),fs,"h")+dimLine(r[0]-o2-T,r[1],r[0]-o2-T,r[1]+r[3],fmtCm(r[3]),fs,"v"); }
+  return g;
+}
+function dimLine(x1,y1,x2,y2,label,fs,o){
+  const t=4/view.s; let s=`<g stroke="var(--muted)" stroke-width="1">`;
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke"/>`;
+  if(o==="h") s+=`<line x1="${x1}" y1="${y1-t}" x2="${x1}" y2="${y1+t}" vector-effect="non-scaling-stroke"/><line x1="${x2}" y1="${y2-t}" x2="${x2}" y2="${y2+t}" vector-effect="non-scaling-stroke"/>`;
+  else s+=`<line x1="${x1-t}" y1="${y1}" x2="${x1+t}" y2="${y1}" vector-effect="non-scaling-stroke"/><line x1="${x2-t}" y1="${y2}" x2="${x2+t}" y2="${y2}" vector-effect="non-scaling-stroke"/>`;
+  s+=`</g>`;
+  const mx=(x1+x2)/2,my=(y1+y2)/2; const tw=String(label).length*fs*0.62+fs*0.6;
+  s+= o==="h" ? `<rect x="${mx-tw/2}" y="${my-fs*0.75}" width="${tw}" height="${fs*1.5}" fill="var(--paper)" rx="${fs*0.3}"/><text x="${mx}" y="${my}" font-size="${fs}" font-family="var(--mono)" text-anchor="middle" dominant-baseline="central" fill="var(--fg)">${label}</text>`
+              : `<g transform="translate(${mx},${my}) rotate(-90)"><rect x="${-tw/2}" y="${-fs*0.75}" width="${tw}" height="${fs*1.5}" fill="var(--paper)" rx="${fs*0.3}"/><text x="0" y="0" font-size="${fs}" font-family="var(--mono)" text-anchor="middle" dominant-baseline="central" fill="var(--fg)">${label}</text></g>`;
+  return s;
+}
+function glyph(c,it,lw,ld){
+  const sw=`stroke="var(--fg)" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"`;
+  switch(c.glyph){
+    case "hob": {const r=Math.min(lw,ld)/6; return [[.3,.3],[.7,.3],[.3,.7],[.7,.7]].map(([a,b],i)=>`<circle cx="${lw*a}" cy="${ld*b}" r="${r*(i%3?0.8:1.1)}" ${sw}/>`).join("")}
+    case "sink": return `<rect x="${lw*.08}" y="${ld*.15}" width="${lw*.55}" height="${ld*.7}" rx="4" ${sw}/><circle cx="${lw*.355}" cy="${ld*.5}" r="2.5" ${sw}/><line x1="${lw*.7}" y1="${ld*.3}" x2="${lw*.92}" y2="${ld*.3}" ${sw}/><line x1="${lw*.7}" y1="${ld*.45}" x2="${lw*.92}" y2="${ld*.45}" ${sw}/>`;
+    case "wm": return `<circle cx="${lw/2}" cy="${ld/2}" r="${Math.min(lw,ld)*0.3}" ${sw}/><circle cx="${lw/2}" cy="${ld/2}" r="${Math.min(lw,ld)*0.2}" ${sw}/>`;
+    case "fridge": return `<line x1="${lw*.12}" y1="${ld*.12}" x2="${lw*.88}" y2="${ld*.88}" ${sw}/><line x1="${lw*.88}" y1="${ld*.12}" x2="${lw*.12}" y2="${ld*.88}" ${sw}/>`;
+    case "dw": return `<rect x="${lw*.15}" y="${ld*.2}" width="${lw*.7}" height="${ld*.6}" ${sw}/><line x1="${lw*.15}" y1="${ld*.5}" x2="${lw*.85}" y2="${ld*.5}" ${sw}/>`;
+    case "drawers": return [.33,.66].map(f=>`<line x1="${lw*0.06}" y1="${ld-ld*0.18*f-2}" x2="${lw*0.94}" y2="${ld-ld*0.18*f-2}" ${sw}/>`).join("");
+    case "hood": return `<path d="M${lw*.1} ${ld*.9} L${lw*.35} ${ld*.15} L${lw*.65} ${ld*.15} L${lw*.9} ${ld*.9} Z" ${sw}/>`;
+    case "chair": return `<rect x="${lw*.1}" y="${ld*.78}" width="${lw*.8}" height="${ld*.15}" ${sw}/>`;
+    case "sofa": return `<rect x="2" y="2" width="${lw-4}" height="${ld*.22}" ${sw}/><rect x="2" y="${ld*.22}" width="${Math.min(18,lw*.15)}" height="${ld*.74}" ${sw}/><rect x="${lw-2-Math.min(18,lw*.15)}" y="${ld*.22}" width="${Math.min(18,lw*.15)}" height="${ld*.74}" ${sw}/>`;
+    case "blind": return `<rect x="${lw*.55}" y="2" width="${lw*.42}" height="${ld-4}" fill="var(--fg)" fill-opacity=".08" stroke="none"/><text x="${lw*.76}" y="${ld*.5}" font-size="${9/view.s}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)">blind</text>`;
+    case "billy": return [.25,.5,.75].map(f=>`<line x1="${lw*f}" y1="2" x2="${lw*f}" y2="${ld-2}" ${sw} stroke-dasharray="2 2"/>`).join("");
+    case "bed2": return `<rect x="${lw*.08}" y="6" width="${lw*.38}" height="${ld*.14}" rx="4" ${sw}/><rect x="${lw*.54}" y="6" width="${lw*.38}" height="${ld*.14}" rx="4" ${sw}/><line x1="4" y1="${ld*.3}" x2="${lw-4}" y2="${ld*.3}" ${sw}/><line x1="${lw/2}" y1="${ld*.3}" x2="${lw/2}" y2="${ld-4}" ${sw} stroke-dasharray="3 3"/>`;
+    case "bed1": return `<rect x="${lw*.15}" y="6" width="${lw*.7}" height="${ld*.14}" rx="4" ${sw}/><line x1="4" y1="${ld*.3}" x2="${lw-4}" y2="${ld*.3}" ${sw}/>`;
+    case "ward": return `<line x1="6" y1="${ld*.45}" x2="${lw-6}" y2="${ld*.45}" ${sw} stroke-dasharray="5 3"/>`;
+    case "wc": return `<rect x="${lw*.1}" y="2" width="${lw*.8}" height="${ld*.22}" rx="2" ${sw}/><ellipse cx="${lw/2}" cy="${ld*.62}" rx="${lw*.38}" ry="${ld*.32}" ${sw}/>`;
+    case "basin": return `<ellipse cx="${lw/2}" cy="${ld*.55}" rx="${Math.min(lw*.32,22)}" ry="${ld*.28}" ${sw}/>`;
+    case "basin2": return `<ellipse cx="${lw*.27}" cy="${ld*.55}" rx="${Math.min(lw*.17,22)}" ry="${ld*.28}" ${sw}/><ellipse cx="${lw*.73}" cy="${ld*.55}" rx="${Math.min(lw*.17,22)}" ry="${ld*.28}" ${sw}/>`;
+    case "tub": return `<rect x="6" y="6" width="${lw-12}" height="${ld-12}" rx="${Math.min(lw,ld)*.3}" ${sw}/><circle cx="${lw*.15}" cy="${ld/2}" r="3" ${sw}/>`;
+    case "tubc": return `<path d="M6 6 H${lw-6} V${ld*.35} A${lw*.65} ${ld*.65} 0 0 1 ${lw*.35} ${ld-6} H6 Z" ${sw}/>`;
+    case "shower": return `<line x1="0" y1="0" x2="${lw}" y2="${ld}" ${sw}/><line x1="${lw}" y1="0" x2="0" y2="${ld}" ${sw}/><circle cx="${lw/2}" cy="${ld/2}" r="4" ${sw}/>`;
+    case "showerq": return `<path d="M0 0 A${lw} ${ld} 0 0 0 ${lw} ${ld}" ${sw}/><circle cx="${lw*.7}" cy="${ld*.3}" r="4" ${sw}/>`;
+    case "sauna": return `<path d="M6 6 H${lw-6} V${ld*.35} M6 6 V${ld-6}" ${sw}/><path d="M6 ${ld*.3} H${lw*.7}" ${sw} stroke-dasharray="4 3"/><rect x="${lw*.72}" y="${ld*.62}" width="${lw*.2}" height="${ld*.25}" ${sw}/>`;
+    case "oven": return `<rect x="${lw*.15}" y="${ld*.25}" width="${lw*.7}" height="${ld*.5}" rx="2" ${sw}/>`;
+    case "sinkbase": return `<path d="M${lw*.2} ${ld*.3} h${lw*.6} v${ld*.4} h${-lw*.6} Z" ${sw} stroke-dasharray="3 2"/>`;
+  } return "";
+}
+function shapePath(c,it){ const {lw,ld}=localDims(it);
+  if(c.shape==="L"){const t=it.d; return `<path d="M0 0 H${lw} V${t} H${t} V${ld} H0 Z" vector-effect="non-scaling-stroke"/>`}
+  if(c.shape==="round") return `<ellipse cx="${lw/2}" cy="${ld/2}" rx="${lw/2}" ry="${ld/2}" vector-effect="non-scaling-stroke"/>`;
+  return `<rect x="0" y="0" width="${lw}" height="${ld}" vector-effect="non-scaling-stroke"/>`;
+}
+const LAYER_ORDER={rug:-1,floor:0,base:1,tall:2,top:3,wall:4};
+function drawItems(f,a,probs){
+  const its=[...allItems()].sort((p,q)=>(LAYER_ORDER[def(p).layer]??0)-(LAYER_ORDER[def(q).layer]??0));
+  let g="";
+  its.forEach(it=>{
+    const c=def(it); const L=c.layer; if(c.noPlace) return;
+    if(L==="wall"&&!S.showWall&&it.id!==sel) return;
+    if(L==="top"&&!S.showTop&&it.id!==sel) return;
+    const act=isActive(f,a,it);
+    const {lw,ld}=localDims(it); const b=bbox(it);
+    const col=CATS.find(k=>k.id===c.cat).col;
+    const isSel=it.id===sel, bad=act&&!!probs[it.id];
+    const fillOp = L==="wall"?0.42:(L==="top"?0.85:(L==="rug"?0.35:1));
+    const stroke = isSel?"var(--sel)":(bad?"var(--warn)":"var(--fg)");
+    const sw = isSel?2.5:(bad?2:1);
+    const dash = L==="wall"||L==="rug"?`stroke-dasharray="6 4"`:"";
+    const tr=`translate(${b.x+b.w/2},${b.y+b.h/2}) rotate(${it.rot}) translate(${-lw/2},${-ld/2})`;
+    let front="";
+    if(c.shape!=="round"&&L!=="top"&&L!=="rug"&&(["base","tall","wall"].includes(L)||c.front)){
+      if(c.shape==="L"){const t=it.d; front=`<path d="M${lw} ${t} H${t} V${ld}" fill="none" stroke="var(--fg)" stroke-width="3" stroke-opacity=".7" vector-effect="non-scaling-stroke"/>`}
+      else front=`<line x1="1" y1="${ld-1}" x2="${lw-1}" y2="${ld-1}" stroke="var(--fg)" stroke-width="3" stroke-opacity=".7" vector-effect="non-scaling-stroke"/>`;
+    }
+    g+=`<g ${act?`class="it" data-id="${it.id}" style="cursor:move"`:`pointer-events="none"`} transform="${tr}">
+      <g fill="var(${col})" fill-opacity="${fillOp}" stroke="${stroke}" stroke-width="${sw}" ${dash}>${shapePath(c,it)}</g>
+      ${glyph(c,it,lw,ld)}${front}</g>`;
+    const fs=11/view.s; const minPx=Math.min(b.w,b.h)*view.s;
+    if(act&&minPx>18&&((L!=="top"&&L!=="rug")||isSel)){
+      const lab=it.label?it.label:(c.short||""); const wtxt=fmtCm(it.w)+(c.shape==="L"?"\u00d7"+fmtCm(it.w2||it.w):"");
+      const cx=b.x+b.w/2, cy=b.y+b.h/2; const own=it.owned&&c.cat!=="misc"?" \u2713":"";
+      const lines=b.w*view.s>46?[lab+own,wtxt]:[wtxt];
+      g+=`<g pointer-events="none">${lines.map((t,i)=>`<text x="${cx}" y="${cy+(i-(lines.length-1)/2)*fs*1.15}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="var(--fg)" font-family="${i===lines.length-1?'var(--mono)':'var(--font)'}" font-weight="${i===0&&lines.length>1?600:400}" paint-order="stroke" stroke="var(--paper)" stroke-width="${2.4/view.s}" stroke-opacity=".7">${esc(t)}</text>`).join("")}</g>`;
+    }
+  });
+  return g;
+}
+function rayDist(f,x,y,dx,dy){ for(let d=0; d<1600; d+=1){ if(!inAnySpace(f,x+dx*(d+0.5),y+dy*(d+0.5))) return d } return null }
+function drawSelDims(f){
+  const it=sel&&getItem(sel); if(!it||def(it).noPlace) return ""; const b=bbox(it); const fs=10.5/view.s; let s="";
+  const cy=b.y+b.h/2, cx=b.x+b.w/2;
+  const L=rayDist(f,b.x,cy,-1,0), R=rayDist(f,b.x+b.w,cy,1,0), U=rayDist(f,cx,b.y,0,-1), D=rayDist(f,cx,b.y+b.h,0,1);
+  if(L>1) s+=dimLine(b.x-L,cy,b.x,cy,fmtCm(L),fs,"h");
+  if(R>1) s+=dimLine(b.x+b.w,cy,b.x+b.w+R,cy,fmtCm(R),fs,"h");
+  if(U>1) s+=dimLine(cx,b.y-U,cx,b.y,fmtCm(U),fs,"v");
+  if(D>1) s+=dimLine(cx,b.y+b.h,cx,b.y+b.h+D,fmtCm(D),fs,"v");
+  return `<g pointer-events="none" opacity=".95">${s}</g>`;
+}
+let lastProbs={};
+function draw(){
+  applyView(); const f=floor(), a=area(); lastProbs=problems();
+  svg.innerHTML=`<rect x="${view.x-5000}" y="${view.y-5000}" width="20000" height="20000" fill="var(--paper)"/>`+`<g>${drawFloor(f,a)}</g><g>${drawItems(f,a,lastProbs)}</g>${drawAreaFrame(f,a)}${drawSelDims(f)}`;
+  const vis=viewItems(); const nProb=vis.filter(i=>lastProbs[i.id]).length;
+  const r=a.rect;
+  $("#roomInfo").innerHTML=`<span class="chip">${esc(aName(a))} \u00b7 <b>${a.all?(r[2]/100).toLocaleString("de-DE",{maximumFractionDigits:1})+" \u00d7 "+(r[3]/100).toLocaleString("de-DE",{maximumFractionDigits:1})+" m":fmtCm(r[2])+" \u00d7 "+fmtCm(r[3])+" cm"}</b></span>
+    <span class="seg" role="group" aria-label="Ebenen"><button id="tgWall" aria-pressed="${!!S.showWall}">H\u00e4ngeschr.</button><button id="tgTop" aria-pressed="${!!S.showTop}">Platte/Sp\u00fcle</button></span>
+    ${nProb?`<span class="chip warn">${nProb} Konflikt${nProb>1?"e":""}</span>`:`<span class="chip">${vis.length} Elemente</span>`}`;
+  $("#tgWall").onclick=()=>{S.showWall=S.showWall?0:1;scheduleSave();draw()};
+  $("#tgTop").onclick=()=>{S.showTop=S.showTop?0:1;scheduleSave();draw()};
+}
+
+/* ====================================================================
+   Interaktion: Ziehen, Pan, Pinch-Zoom, Snap
+   ==================================================================== */
+const ptrs=new Map(); let drag=null, pan=null, pinch=null, moved=false;
+svg.addEventListener("pointerdown",e=>{
+  svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ drag=null; pan=null; const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cm:toCm((a.x+b.x)/2,(a.y+b.y)/2)}; return }
+  const g=e.target.closest(".it"); moved=false;
+  if(g){ const it=getItem(g.dataset.id); if(!it) return; if(sel!==it.id){sel=it.id; renderProps(); } const [cx,cy]=toCm(e.clientX,e.clientY);
+    drag={id:it.id,ox:it.x,oy:it.y,sx:cx,sy:cy,before:snapshot(),floor:floorId()}; draw(); }
+  else { pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y}; }
+});
+svg.addEventListener("pointermove",e=>{
+  if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); const ns=Math.min(12,Math.max(0.15,pinch.s*d/pinch.d));
+    const z=svgSize(); const mx=(a.x+b.x)/2-z.l, my=(a.y+b.y)/2-z.t; view.s=ns; view.x=pinch.cm[0]-mx/ns; view.y=pinch.cm[1]-my/ns; draw(); return}
+  if(drag){ const it=getItem(drag.id); if(!it) return; const [cx,cy]=toCm(e.clientX,e.clientY); let nx=drag.ox+(cx-drag.sx), ny=drag.oy+(cy-drag.sy);
+    if(Math.abs(cx-drag.sx)+Math.abs(cy-drag.sy)>0.5) moved=true; const sn=snap(it,nx,ny); it.x=sn[0]; it.y=sn[1]; draw(); }
+  else if(pan){ view.x=pan.vx-(e.clientX-pan.x)/view.s; view.y=pan.vy-(e.clientY-pan.y)/view.s; if(Math.abs(e.clientX-pan.x)+Math.abs(e.clientY-pan.y)>3) moved=true; applyView() }
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if(ptrs.size<2) pinch=null;
+  if(drag&&ptrs.size===0){ if(moved){ hist.push({floor:drag.floor,data:drag.before}); if(hist.length>60)hist.shift(); redo.length=0; updUndo(); scheduleSave(); renderProps(); renderCost() } drag=null; draw() }
+  if(pan&&ptrs.size===0){ if(!moved&&sel){sel=null; draw(); renderProps()} else if(moved) draw(); pan=null }
+}
+svg.addEventListener("pointerup",endPtr); svg.addEventListener("pointercancel",endPtr);
+svg.addEventListener("wheel",e=>{e.preventDefault(); const [cx,cy]=toCm(e.clientX,e.clientY); const f=Math.exp(-e.deltaY*0.0015); const ns=Math.min(12,Math.max(0.15,view.s*f)); const z=svgSize();
+  view.s=ns; view.x=cx-(e.clientX-z.l)/ns; view.y=cy-(e.clientY-z.t)/ns; draw()},{passive:false});
+function zoomBy(f){const z=svgSize(); const [cx,cy]=toCm(z.l+z.w/2,z.t+z.h/2); view.s=Math.min(12,Math.max(0.15,view.s*f)); view.x=cx-z.w/2/view.s; view.y=cy-z.h/2/view.s; draw()}
+
+function snap(it,nx,ny){
+  const f=floor(); const b=bbox(it); const th=Math.max(3,12/view.s);
+  const xs=[], ys=[];
+  f.spaces.forEach(s=>s.poly.forEach(p=>{xs.push(p[0]); ys.push(p[1])}));
+  allItems().forEach(o=>{ if(o.id===it.id||def(o).noPlace) return; const q=bbox(o); xs.push(q.x,q.x+q.w); ys.push(q.y,q.y+q.h) });
+  f.obstacles.forEach(o=>{xs.push(o.x,o.x+o.w); ys.push(o.y,o.y+o.h)});
+  f.windows.concat(f.doors).forEach(w=>{ xs.push(w.a[0],w.b[0]); ys.push(w.a[1],w.b[1]) });
+  function best(v,size,cands){let bv=null,bd=th; cands.forEach(c=>{[c-v, c-(v+size)].forEach(d=>{if(Math.abs(d)<bd){bd=Math.abs(d); bv=v+d}})}); return bv}
+  const sx=best(nx,b.w,xs), sy=best(ny,b.h,ys);
+  return [sx!==null?sx:Math.round(nx), sy!==null?sy:Math.round(ny)];
+}
+
+/* ====================================================================
+   Katalog-Panel
+   ==================================================================== */
+function renderLib(){
+  const q=$("#libSearch").value.trim().toLowerCase(); let h="";
+  const a=area(); const openCats=({kitchen:["base","corner","appl"],hwr:["hwr","appl"],hall:["living"],living:["living","billy","table"],bath:["bath"],bed:["sleep"],tech:["misc","hwr"],storage:["hwr","billy"],outdoor:["living"],multi:["bath","sleep"]})[a.kind]||["base","corner","appl"];
+  CATS.forEach(cat=>{
+    const list=CATALOG.filter(c=>c.cat===cat.id&&(!q||(c.name+" "+cat.name).toLowerCase().includes(q)));
+    if(!list.length) return;
+    h+=`<details class="cat" ${q||openCats.includes(cat.id)?"open":""}><summary><span class="sw" style="background:var(${cat.col})"></span>${esc(cat.name)}<span class="n">${list.length}</span></summary><div class="lib-items">`;
+    list.forEach(c=>{const li=LVL_IDX[S.level]; const pr=c.owned?"vorh.":(c.perM?fmtE(pBase(c.t)[li])+"/m":fmtE(pBase(c.t)[li]));
+      const dm=c.shape==="L"?`${c.w}\u00d7${c.w2}\u00d7${c.h}, T ${c.d}`:`${c.w}\u00d7${c.d}\u00d7${c.h} cm`;
+      h+=`<button class="lib-item" data-t="${c.t}"><span class="nm">${esc(c.name)}</span><span class="pr">${pr}</span><span class="dm">${c.noPlace?"Einbauger\u00e4t \u2013 Posten ohne Grundfl\u00e4che":dm}</span></button>`});
+    h+=`</div></details>`;
+  });
+  $("#lib").innerHTML=h||`<p class="empty" style="padding:14px">Nichts gefunden.</p>`;
+}
+$("#lib").addEventListener("click",e=>{const b=e.target.closest(".lib-item"); if(b) addItem(b.dataset.t)});
+$("#libSearch").addEventListener("input",renderLib);
+function addItem(t){
+  const c=CAT_BY_T[t]; const a=area(); const r=a.rect; pushHist();
+  const it={id:nid(),t,x:0,y:0,rot:0,w:c.w,d:c.d,h:c.h,w2:c.w2||0,opts:{},owned:!!c.owned};
+  (c.opts||[]).forEach(o=>it.opts[o.key]=o.ch[0][0]);
+  if(t==="ap_wm"||t==="ap_dryer") it.opts.counter="no";
+  if(c.cat==="billy") it.opts.doors="oxberg";
+  if(c.noPlace){ it.x=-9999; it.y=-9999 }
+  const s=sel&&getItem(sel);
+  if(!c.noPlace){
+    if(s && def(s).shape!=="L" && !def(s).noPlace){
+      it.rot=s.rot; const ang=s.rot*Math.PI/180; const dirx=Math.round(Math.cos(ang)), diry=Math.round(Math.sin(ang)); const sb=bbox(s);
+      const nb={w:(it.rot%180?it.d:it.w),h:(it.rot%180?it.w:it.d)}; let x,y;
+      if(dirx===1){x=sb.x+sb.w; y=sb.y+(it.rot===0?0:sb.h-nb.h)} else if(dirx===-1){x=sb.x-nb.w; y=sb.y+(it.rot===180?sb.h-nb.h:0)}
+      else if(diry===1){y=sb.y+sb.h; x=sb.x+(it.rot===90?sb.w-nb.w:0)} else {y=sb.y-nb.h; x=sb.x+(it.rot===270?0:sb.w-nb.w)}
+      if(c.layer==="wall"&&def(s).layer!=="wall"){ x=sb.x; y=sb.y; }
+      it.x=Math.round(x); it.y=Math.round(y);
+    } else {
+      const z=svgSize(); const [cx,cy]=toCm(z.l+z.w/2,z.t+z.h/2); const b=bbox(it);
+      it.x=Math.round(Math.min(Math.max(r[0],cx-b.w/2),Math.max(r[0],r[0]+r[2]-b.w))); it.y=Math.round(Math.min(Math.max(r[1],cy-b.h/2),Math.max(r[1],r[1]+r[3]-b.h)));
+    }
+  }
+  allItems().push(it); sel=it.id; changed(); toast(`\u201e${c.name}\u201c hinzugef\u00fcgt`);
+  if(isMobile()) openSheet(null);
+}
+
+/* ====================================================================
+   Eigenschaften-Panel
+   ==================================================================== */
+function renderProps(){
+  const P=$("#propsPane"); const it=sel&&getItem(sel);
+  const hidden=allItems().filter(i=>def(i).noPlace);
+  if(!it){
+    const f=floor();
+    P.innerHTML=`<div class="empty"><strong>Kein Element ausgew\u00e4hlt.</strong><br>Tippe im Plan auf einen Schrank, um Breite, Tiefe, Drehung und Ausstattung zu \u00e4ndern. Neue Elemente kommen \u00fcber den Katalog dazu.<br><br>
+      ${f.areas.length>1?`<span class="lbl">R\u00e4ume und Gesamtansicht</span><br>Alle R\u00e4ume eines Geschosses sind Ausschnitte desselben Grundrisses (Nr. 9 und 9a zusammen). Was du in einem Raum stellst, erscheint automatisch in der <strong>Gesamtansicht</strong> des Geschosses \u2013 und umgekehrt.<br><br>`:""}
+      <span class="lbl">Bedienung</span><br>\u2022 Ziehen: verschieben (rastet an W\u00e4nden und Nachbarn ein)<br>\u2022 Leere Fl\u00e4che ziehen: Ansicht verschieben<br>\u2022 Zwei Finger / Mausrad: zoomen<br>\u2022 Tastatur: Pfeile = 1 cm (mit Umschalt 10 cm), R = drehen, Entf = l\u00f6schen<br>\u2022 Die dicke Linie markiert die Front eines Schranks.</div>
+      <p class="hint">${esc(f.note)}</p>
+      ${hidden.length?`<div class="field"><span class="lbl">Einbauger\u00e4te ohne Grundfl\u00e4che</span>${hidden.map(h=>`<div class="row" style="align-items:center"><span class="grow">${esc(def(h).name)}</span><button class="btn" data-pick="${h.id}">Bearbeiten</button></div>`).join("")}</div>`:""}`;
+    P.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{sel=b.dataset.pick;renderProps();draw()});
+    return;
+  }
+  const c=def(it); const probs=lastProbs[it.id]; const a=area(); const r=a.all?[0,0]:a.rect; const f=floor();
+  const inArea=areaOf(f,it); const ia=f.areas.find(x=>x.id===inArea); const areaName=ia?aName(ia):"";
+  const lvlSel=`<select id="pLevel">${[["","wie Projekt ("+LEVELS.find(l=>l[0]===S.level)[1]+")"]].concat(LEVELS).map(([v,n])=>`<option value="${v}" ${(it.level||"")===v?"selected":""}>${n}</option>`).join("")}</select>`;
+  const optsH=(c.opts||[]).map(o=>`<div class="field"><label for="o_${o.key}">${esc(o.label)}</label><select id="o_${o.key}" data-opt="${o.key}">${o.ch.map(ch=>{const add=ch[2][LVL_IDX[itemLevel(it)]]; return `<option value="${ch[0]}" ${it.opts[o.key]===ch[0]?"selected":""}>${esc(ch[1])}${add&&!c.owned?` (${add>0?"+":""}${fmtE(add)})`:""}</option>`}).join("")}</select></div>`).join("");
+  const price=itemPrice(it); const pc=it.priceCur||S.inCur;
+  P.innerHTML=`
+    <div><div class="item-title">${esc(c.name)}</div><div class="item-sub">${esc(CATS.find(k=>k.id===c.cat).name)} \u00b7 ${({base:"Unterschrank-Ebene",tall:"Hochschrank",wall:"H\u00e4ngeschrank (oben)",top:"auf Arbeitsplatte",floor:"Boden / freistehend",rug:"Bodenbelag",none:"Einbauger\u00e4t"})[c.layer]}${areaName&&f.areas.length>1?" \u00b7 "+esc(areaName):""}</div></div>
+    ${probs?`<div class="warnbox">${probs.map(esc).join("<br>")}</div>`:""}
+    <div class="field"><label for="pW">Breite (cm)</label><input type="number" id="pW" min="1" max="1200" step="0.5" value="${it.w}" inputmode="decimal">
+      <div class="chips">${(c.ws||[]).map(w=>`<button data-w="${w}" aria-pressed="${it.w===w}">${w}</button>`).join("")}</div></div>
+    <div class="row">
+      ${c.shape==="L"?`<div class="field"><label for="pW2">Schenkel 2 (cm)</label><input type="number" id="pW2" min="1" step="0.5" value="${it.w2||it.w}"></div>`:""}
+      <div class="field"><label for="pD">Tiefe (cm)</label><input type="number" id="pD" min="1" step="0.5" value="${it.d}"></div>
+      <div class="field"><label for="pH">H\u00f6he (cm)</label><input type="number" id="pH" min="1" step="0.5" value="${it.h}"></div>
+    </div>
+    ${c.noPlace?"":`<div class="row">
+      <div class="field"><label for="pX">Position links (cm)</label><input type="number" id="pX" step="0.5" value="${Math.round((bbox(it).x-r[0])*10)/10}"></div>
+      <div class="field"><label for="pY">Position oben (cm)</label><input type="number" id="pY" step="0.5" value="${Math.round((bbox(it).y-r[1])*10)/10}"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="rotL" aria-label="Links drehen">\u27f2 90\u00b0</button><button class="btn" id="rotR" aria-label="Rechts drehen">\u27f3 90\u00b0</button>
+      <span class="hint" style="align-self:center">Front: ${({0:"unten",90:"links",180:"oben",270:"rechts"})[it.rot]}</span>
+    </div>
+    <div class="row">
+      <button class="btn" data-wall="top">An Wand oben</button><button class="btn" data-wall="left">links</button><button class="btn" data-wall="right">rechts</button><button class="btn" data-wall="bottom">unten</button>
+    </div>`}
+    ${optsH}
+    <div class="field"><label for="pLabel">Eigene Bezeichnung (optional)</label><input type="text" id="pLabel" maxlength="40" value="${esc(it.label||"")}" placeholder="z. B. T\u00f6pfe, Vorr\u00e4te"></div>
+    <div class="field"><label for="pLevel">Preisniveau</label>${lvlSel}</div>
+    <label class="check"><input type="checkbox" id="pOwned" ${it.owned?"checked":""}> Bereits vorhanden (keine Kosten)</label>
+    <div class="row" style="align-items:center"><div class="grow"><span class="lbl">Preis</span><div class="price-big">${it.owned?"0 \u20ac":fmtE(price)}</div><div class="hint">${fmtP(price*S.kurs)}</div></div>
+      <div class="field" style="max-width:170px"><label for="pPrice">Eigener Preis</label><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="number" id="pPrice" min="0" step="1" value="${typeof it.price==="number"?it.price:""}" placeholder="auto" style="min-width:0">
+        <select id="pPriceCur" aria-label="W\u00e4hrung" style="width:64px;height:36px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper)"><option value="PLN" ${pc==="PLN"?"selected":""}>z\u0142</option><option value="EUR" ${pc==="EUR"?"selected":""}>\u20ac</option></select></div>
+        <span class="hint">${typeof it.price==="number"&&it.priceCur==="PLN"?"= "+fmtE(it.price/S.kurs):"z. B. Shoppreis in Z\u0142oty"}</span></div></div>
+    <div class="row"><button class="btn" id="pDup">Duplizieren</button><button class="btn danger" id="pDel">L\u00f6schen</button></div>`;
+  const num=(id,fn)=>{const el=P.querySelector(id); if(!el) return; el.addEventListener("change",()=>{const v=parseFloat(String(el.value).replace(",",".")); if(!isFinite(v)) return; pushHist(); fn(v); changed()})};
+  num("#pW",v=>{it.w=Math.max(1,v)}); num("#pW2",v=>{it.w2=Math.max(1,v)}); num("#pD",v=>{it.d=Math.max(1,v)}); num("#pH",v=>{it.h=Math.max(1,v)});
+  num("#pX",v=>{it.x=v+r[0]}); num("#pY",v=>{it.y=v+r[1]});
+  P.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{pushHist(); it.w=+b.dataset.w; changed()});
+  P.querySelectorAll("[data-opt]").forEach(s=>s.onchange=()=>{pushHist(); it.opts[s.dataset.opt]=s.value; changed()});
+  P.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>{pushHist(); toWall(it,b.dataset.wall); changed()});
+  const rl=P.querySelector("#rotL"), rr=P.querySelector("#rotR");
+  if(rl) rl.onclick=()=>rotate(it,-90); if(rr) rr.onclick=()=>rotate(it,90);
+  P.querySelector("#pLabel").onchange=e=>{pushHist(); it.label=e.target.value.trim(); changed()};
+  P.querySelector("#pLevel").onchange=e=>{pushHist(); it.level=e.target.value||undefined; changed()};
+  P.querySelector("#pOwned").onchange=e=>{pushHist(); it.owned=e.target.checked; changed()};
+  const setPrice=()=>{pushHist(); const v=parseFloat(String(P.querySelector("#pPrice").value).replace(",",".")); const cu=P.querySelector("#pPriceCur").value; if(isFinite(v)){it.price=v; it.priceCur=cu} else {delete it.price; delete it.priceCur} changed()};
+  P.querySelector("#pPrice").onchange=setPrice; P.querySelector("#pPriceCur").onchange=()=>{ if(typeof it.price==="number") setPrice() };
+  P.querySelector("#pDup").onclick=()=>duplicate(it);
+  P.querySelector("#pDel").onclick=()=>removeItem(it);
+}
+function rotate(it,deg){pushHist(); const b=bbox(it); const cx=b.x+b.w/2, cy=b.y+b.h/2; it.rot=((it.rot+deg)%360+360)%360; const nb=bbox(it); it.x=Math.round(cx-nb.w/2); it.y=Math.round(cy-nb.h/2); changed()}
+// An die n\u00e4chste Wand in der gew\u00e4hlten Richtung schieben (Strahl bis zur Wand)
+function toWall(it,side){ const f=floor(); const rotFor={top:0,right:90,bottom:180,left:270}; const b0=bbox(it); const cx=b0.x+b0.w/2, cy=b0.y+b0.h/2;
+  it.rot=rotFor[side]; let b=bbox(it); it.x=cx-b.w/2; it.y=cy-b.h/2; b=bbox(it);
+  const probe=(x,y,dx,dy)=>{const d=rayDist(f,x,y,dx,dy); return d===null?0:d};
+  if(side==="top"){ const d=Math.min(probe(b.x+1,b.y,0,-1),probe(b.x+b.w-1,b.y,0,-1),probe(b.x+b.w/2,b.y,0,-1)); it.y=Math.round(b.y-d) }
+  if(side==="bottom"){ const d=Math.min(probe(b.x+1,b.y+b.h,0,1),probe(b.x+b.w-1,b.y+b.h,0,1),probe(b.x+b.w/2,b.y+b.h,0,1)); it.y=Math.round(b.y+d) }
+  if(side==="left"){ const d=Math.min(probe(b.x,b.y+1,-1,0),probe(b.x,b.y+b.h-1,-1,0),probe(b.x,b.y+b.h/2,-1,0)); it.x=Math.round(b.x-d) }
+  if(side==="right"){ const d=Math.min(probe(b.x+b.w,b.y+1,1,0),probe(b.x+b.w,b.y+b.h-1,1,0),probe(b.x+b.w,b.y+b.h/2,1,0)); it.x=Math.round(b.x+d) } }
+function duplicate(it){pushHist(); const n=JSON.parse(JSON.stringify(it)); n.id=nid(); const b=bbox(it); const a=it.rot*Math.PI/180;
+  n.x=it.x+Math.round(Math.cos(a))*b.w; n.y=it.y+Math.round(Math.sin(a))*b.h; allItems().push(n); sel=n.id; changed()}
+function removeItem(it){pushHist(); const arr=allItems(); arr.splice(arr.indexOf(it),1); sel=null; changed(); toast("Gel\u00f6scht \u2013 R\u00fcckg\u00e4ngig m\u00f6glich")}
+
+/* ====================================================================
+   Kosten-Panel
+   ==================================================================== */
+function renderCost(){
+  const C=costs(); const P=$("#costPane"); const a=area(); const fs=fstate();
+  let rows="";
+  C.lines.forEach(l=>{
+    rows+=`<tr class="grp"><td>${esc(l.grp)}</td><td class="num">${fmtE(l.sub)}</td></tr>`;
+    l.items.forEach(it=>{const c=def(it); const p=itemPrice(it); const optTxt=(c.opts||[]).map(o=>{const ch=o.ch.find(x=>x[0]===it.opts[o.key]); return ch&&ch[0]!==o.ch[0][0]?ch[1]:""}).filter(Boolean).join(", ");
+      rows+=`<tr class="${it.owned?"own":""}"><td><button data-sel="${it.id}" style="border:0;background:none;padding:0;text-align:left;color:inherit;text-decoration:underline;text-decoration-color:var(--line-strong)">${esc(it.label?it.label+" \u2013 ":"")}${esc(c.name)}</button><div class="hint">${fmtCm(it.w)}${c.shape==="L"?"\u00d7"+fmtCm(it.w2||it.w):""} cm${optTxt?" \u00b7 "+esc(optTxt):""}${it.owned?" \u00b7 vorhanden":""}${it.level?" \u00b7 "+LEVELS.find(x=>x[0]===it.level)[1]:""}${typeof it.price==="number"?" \u00b7 eigener Preis":""}</div></td><td class="num">${it.owned?"\u2013":fmtE(p)}${it.owned?"":`<div class="hint">${fmtP(p*S.kurs)}</div>`}</td></tr>`});
+  });
+  if(C.ex.length) rows+=`<tr class="grp"><td>Zubeh\u00f6r & Nebenkosten</td><td class="num">${fmtE(C.ex.reduce((x,y)=>x+y.v,0))}</td></tr>`+C.ex.map(e=>`<tr><td>${esc(e.name)}</td><td class="num">${fmtE(e.v)}</td></tr>`).join("");
+  P.innerHTML=`
+    <div class="field"><span class="lbl">Preisniveau f\u00fcr das Projekt</span>
+      <div class="seg" role="group">${LEVELS.map(([v,n])=>`<button data-lvl="${v}" aria-pressed="${S.level===v}">${n}</button>`).join("")}</div>
+      <div class="hint">${esc(LVL_HINT[S.level])}</div></div>
+    <div class="tot"><span>Summe ${esc(aName(a))}<br><span class="hint">${esc(fs.variants[fs.active].name)}</span></span><span class="big">${fmtE(C.total)}</span><span class="hint">entspricht in Z\u0142oty</span><span class="sm">${fmtP(C.total*S.kurs)}</span></div>
+    <div class="tblwrap"><table class="cost"><thead><tr><th>Position</th><th class="num">EUR</th></tr></thead><tbody>${rows||`<tr><td colspan="2" class="empty">In diesem Bereich ist noch nichts geplant.</td></tr>`}</tbody></table></div>
+    <div class="field"><span class="lbl">Preise eingeben in</span><div class="seg" role="group">${["PLN","EUR"].map(c=>`<button data-cur="${c}" aria-pressed="${S.inCur===c}">${c==="PLN"?"Z\u0142oty (z\u0142)":"Euro (\u20ac)"}</button>`).join("")}</div></div>
+    <div class="row">
+      <div class="field"><label for="cKurs">1 \u20ac = \u2026 z\u0142</label><input type="number" id="cKurs" step="0.0001" value="${S.kurs}"></div>
+      <div class="field"><label for="cDel">Lieferung \u20ac</label><input type="number" id="cDel" step="10" value="${S.delivery}"></div>
+      <div class="field"><label for="cSmall">Kleinteile %</label><input type="number" id="cSmall" step="1" value="${S.smallPct}"></div>
+    </div>
+    <div class="row" style="align-items:center"><span class="hint grow">Kurs: ${esc(S.kursManual?"manuell eingetragen":"Stand "+S.kursDate)}. Alle Z\u0142oty-Preise werden damit automatisch in Euro umgerechnet; Endpreise in Euro.</span><button class="btn" id="cRate">Kurs abrufen</button></div>
+    <label class="check"><input type="checkbox" id="cTop" ${S.worktopAuto?"checked":""}> Arbeitsplatte automatisch aus Unterschr\u00e4nken berechnen (${fmtCm(C.ctr)} cm)</label>
+    <div class="row"><button class="btn" id="cCopy">Liste kopieren</button><button class="btn" id="cPrices">Preise anpassen</button><button class="btn" id="cAll">Alle Bereiche</button></div>
+    <div id="allRooms"></div>
+    <p class="hint">Alle Preise sind Sch\u00e4tzungen inkl. polnischer MwSt. (23 %), Stand Nov. 2026, \u00b120 %. Gemessene Werte: IKEA.pl, Castorama.pl, MediaMarkt.pl; weitere aus Leroy Merlin PL, Kaufland.pl und eigenen Sch\u00e4tzungen. Montage: Eigenleistung (0 \u20ac). IKEA liefert nur innerhalb Polens \u2013 Abholung oder Spedition einplanen. Lieferpauschale wird je Bereich bzw. einmal in der Gesamtansicht gerechnet.</p>`;
+  P.querySelectorAll("[data-lvl]").forEach(b=>b.onclick=()=>{S.level=b.dataset.lvl; changed(true)});
+  P.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{sel=b.dataset.sel; showTab("props"); renderProps(); draw()});
+  const n=(id,f)=>P.querySelector(id).onchange=e=>{const v=parseFloat(e.target.value); if(isFinite(v)){f(v); changed(true)}};
+  n("#cKurs",v=>{if(v>0){S.kurs=v; S.kursManual=1}}); n("#cDel",v=>S.delivery=Math.max(0,v)); n("#cSmall",v=>S.smallPct=Math.max(0,v));
+  P.querySelector("#cRate").onclick=()=>fetchRate(true);
+  P.querySelectorAll("[data-cur]").forEach(b=>b.onclick=()=>{S.inCur=b.dataset.cur; changed(true)});
+  P.querySelector("#cTop").onchange=e=>{S.worktopAuto=e.target.checked?1:0; changed(true)};
+  P.querySelector("#cCopy").onclick=()=>copyText(costText());
+  P.querySelector("#cPrices").onclick=openPrices;
+  P.querySelector("#cAll").onclick=()=>{P.querySelector("#allRooms").innerHTML=allRoomsHTML()};
+}
+function allRoomsHTML(){
+  const keep=S.view; let h=`<table class="cost"><tbody>`; let grand=0;
+  FLOOR_IDS.forEach(fid=>{ const vs=VIEWS.filter(v=>v.floor===fid); let head=false;
+    vs.forEach(v=>{ S.view=v.id; if(!viewItems().length) return; const c=costs(); const a=area(); const isAll=!!a.all||fid==="custom";
+      if(!head){h+=`<tr class="grp"><td colspan="2">${esc(FLOOR_GROUP[fid])} <span class="hint">${esc(fstate().variants[fstate().active].name)}</span></td></tr>`; head=true}
+      if(isAll) grand+=c.total;
+      h+=`<tr class="${isAll?"sum":""}"><td>${esc(isAll&&fid!=="custom"?"Summe "+FLOOR_GROUP[fid].split(" (")[0]:aLabel(a))}</td><td class="num">${fmtE(c.total)}</td></tr>` }) });
+  S.view=keep; return h+`<tr class="sum"><td>Gesamt Haus (alle Geschosse)</td><td class="num">${fmtE(grand)}</td></tr></tbody></table><p class="hint">Je Geschoss z\u00e4hlt die Gesamtansicht alle R\u00e4ume (Lieferpauschale einmal je Geschoss).</p>`;
+}
+function costText(){const C=costs(); const a=area(); const f=floor(); let t=`${f.house} \u2013 ${aName(a)} (${fstate().variants[fstate().active].name})\nPreisniveau: ${LEVELS.find(l=>l[0]===S.level)[1]} \u00b7 Kurs 1 \u20ac = ${S.kurs.toLocaleString("de-DE")} z\u0142\n\n`;
+  C.lines.forEach(l=>{t+=`${l.grp}\n`; l.items.forEach(it=>{const c=def(it); t+=`  - ${it.label?it.label+": ":""}${c.name}, ${fmtCm(it.w)}${c.shape==="L"?"\u00d7"+fmtCm(it.w2||it.w):""}\u00d7${fmtCm(it.d)}\u00d7${fmtCm(it.h)} cm${it.owned?" (vorhanden)":""}\t${it.owned?"-":fmtE(itemPrice(it))}\n`})});
+  t+=`Zubeh\u00f6r & Nebenkosten\n`+C.ex.map(e=>`  - ${e.name}\t${fmtE(e.v)}`).join("\n")+`\n\nSumme: ${fmtE(C.total)} (${fmtP(C.total*S.kurs)})\n`; return t}
+async function copyText(t){try{await navigator.clipboard.writeText(t); toast("In die Zwischenablage kopiert")}catch(e){openMenuWithText(t)}}
+
+/* ====================================================================
+   Preise-Dialog (Eingabe in z\u0142 oder \u20ac)
+   ==================================================================== */
+function openPrices(){
+  const D=$("#priceDlg"); const cur=S.inCur; const fx=v=>Math.round(toCur(v,cur)*100)/100;
+  let h=`<div class="row" style="align-items:center"><span class="lbl">Eingabe in</span><div class="seg" role="group">${["PLN","EUR"].map(c=>`<button data-pcur="${c}" aria-pressed="${cur===c}">${c==="PLN"?"Z\u0142oty (z\u0142)":"Euro (\u20ac)"}</button>`).join("")}</div><span class="hint">1 \u20ac = ${S.kurs.toLocaleString("de-DE")} z\u0142</span></div>
+  <p class="hint">Preise inkl. MwSt. je Modul in der angegebenen Referenzbreite (Arbeitsplatte/Tresen je lfm), in ${cur==="PLN"?"Z\u0142oty \u2013 z. B. direkt aus dem polnischen Shop abgeschrieben. Sie werden automatisch in Euro umgerechnet":"Euro"}. Andere Breiten werden anteilig umgerechnet. \u00c4nderungen gelten f\u00fcr alle R\u00e4ume.</p><div class="tblwrap"><table class="prices"><thead><tr><th>Element</th><th>Ref.</th><th>Budget</th><th>Mittel</th><th>Premium</th></tr></thead><tbody>`;
+  CATS.forEach(cat=>{h+=`<tr><td colspan="5" style="font-weight:600;padding-top:10px">${esc(cat.name)}</td></tr>`;
+    CATALOG.filter(c=>c.cat===cat.id).forEach(c=>{const p=pBase(c.t); h+=`<tr><td>${esc(c.name)}</td><td class="hint">${c.perM?"lfm":(c.ref||c.w)+" cm"}</td>${[0,1,2].map(i=>`<td><input type="number" step="1" data-pt="${c.t}" data-pi="${i}" value="${fx(p[i])}" aria-label="${esc(c.name)} ${LEVELS[i][1]}"></td>`).join("")}</tr>`})});
+  h+=`<tr><td colspan="5" style="font-weight:600;padding-top:10px">Zubeh\u00f6r</td></tr>`;
+  Object.entries(EXTRAS_DEF).forEach(([k,e])=>{const p=extraP(k); h+=`<tr><td>${esc(e.name)}</td><td></td>${[0,1,2].map(i=>`<td><input type="number" step="0.5" data-pt="x_${k}" data-pi="${i}" value="${fx(p[i])}"></td>`).join("")}</tr>`});
+  h+=`</tbody></table></div>`;
+  $("#priceBody").innerHTML=h;
+  $("#priceBody").querySelectorAll("input").forEach(inp=>inp.onchange=()=>{const t=inp.dataset.pt;
+    const vals=[...$("#priceBody").querySelectorAll(`input[data-pt="${t}"]`)].map(x=>parseFloat(String(x.value).replace(",",".")));
+    if(vals.some(v=>!isFinite(v))) return; S.priceOv[t]={c:cur,p:vals}; changed(true)});
+  $("#priceBody").querySelectorAll("[data-pcur]").forEach(b=>b.onclick=()=>{S.inCur=b.dataset.pcur; changed(true); openPrices()});
+  if(!D.open) D.showModal();
+}
+$("#priceReset").onclick=()=>{S.priceOv={}; changed(true); openPrices(); toast("Standardpreise wiederhergestellt")};
+
+/* ====================================================================
+   Projekt-Men\u00fc
+   ==================================================================== */
+function openMenu(){
+  const fs=fstate(); const f=floor();
+  $("#menuBody").innerHTML=`
+    ${f.rectDims?`<div class="field"><span class="lbl">Raumma\u00dfe ${esc(f.areas[0].name)} (Innenma\u00df, cm)</span>
+      <div class="row"><div class="field"><label for="mW">Breite</label><input type="number" id="mW" value="${f.W}" step="0.5"></div><div class="field"><label for="mD">Tiefe</label><input type="number" id="mD" value="${f.D}" step="0.5"></div>
+      <button class="btn" id="mDims">\u00dcbernehmen</button><button class="btn" id="mDimsReset">Planma\u00df</button></div></div>`:""}
+    ${!area().all&&!f.rectDims?`<div class="field"><span class="lbl">Raum umbenennen (z. B. \u201eSauna\u201c statt \u201eBehandlungsraum\u201c)</span><div class="row"><div class="field"><label for="mAName">Name</label><input type="text" id="mAName" maxlength="40" value="${esc(aName(area()))}"></div><button class="btn" id="mARen">\u00dcbernehmen</button><button class="btn" id="mAReset">Planname</button></div></div>`:""}
+    <p class="hint">${esc(f.note)}</p>
+    <div class="field"><span class="lbl">Variante (${esc(FLOOR_GROUP[floorId()])}${f.areas.length>1?", alle R\u00e4ume":""})</span>
+      <div class="row"><div class="field"><label for="mVName">Name</label><input type="text" id="mVName" value="${esc(fs.variants[fs.active].name)}" maxlength="40"></div><button class="btn" id="mVRename">Umbenennen</button></div>
+      <div class="menu-list"><button class="btn" id="mVCopy">Variante kopieren</button><button class="btn" id="mVNew">Neue leere Variante</button><button class="btn" id="mVEx">Beispiel als neue Variante laden</button><button class="btn danger" id="mVDel" ${Object.keys(fs.variants).length<2?"disabled":""}>Diese Variante l\u00f6schen</button></div></div>
+    <div class="field"><span class="lbl">Sichern & Austausch</span>
+      <div class="menu-list"><button class="btn" id="mExp">Projekt als Datei speichern (.json)</button><button class="btn" id="mCsv">Kostenliste als Datei (.csv)</button><label class="btn" for="mImp" style="cursor:pointer">Projektdatei laden \u2026</label><input type="file" id="mImp" accept=".json,application/json" hidden>
+      <button class="btn" id="mText">Projekt als Text anzeigen (zum Kopieren)</button></div>
+      <textarea id="mTA" hidden style="width:100%;height:140px;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--fg);padding:8px" aria-label="Projektdaten"></textarea>
+      <p class="hint">${dbDoc?"Dein Stand wird automatisch in deinem Claude-Konto gespeichert und ist auf Handy und Rechner gleich.":"Dein Stand wird in diesem Browser gespeichert. F\u00fcr ein anderes Ger\u00e4t: als Datei speichern und dort laden."}</p></div>
+    <div class="field"><span class="lbl">Farbschema</span><div class="seg"><button data-th="">System</button><button data-th="light">Hell</button><button data-th="dark">Dunkel</button></div></div>`;
+  const M=$("#menuBody");
+  if(f.rectDims){
+    M.querySelector("#mDims").onclick=()=>{const W=parseFloat(M.querySelector("#mW").value),D=parseFloat(M.querySelector("#mD").value); if(W>20&&D>20){pushHist(); fs.dims={W,D}; changed(); fit(); toast("Raumma\u00dfe \u00fcbernommen")}};
+    M.querySelector("#mDimsReset").onclick=()=>{pushHist(); fs.dims=null; changed(); fit(); openMenu()};
+  }
+  if(M.querySelector("#mARen")){ M.querySelector("#mARen").onclick=()=>{const v=M.querySelector("#mAName").value.trim(); S.areaNames=S.areaNames||{}; if(v){S.areaNames[area().id]=v} changed(true); toast("Raum umbenannt")};
+    M.querySelector("#mAReset").onclick=()=>{ if(S.areaNames) delete S.areaNames[area().id]; changed(true); openMenu() } }
+  M.querySelector("#mVRename").onclick=()=>{const v=M.querySelector("#mVName").value.trim(); if(v){pushHist(); fs.variants[fs.active].name=v; changed()}};
+  const newVar=(items,name)=>{pushHist(); let k="A"; for(let i=0;i<26;i++){k=String.fromCharCode(65+i); if(!fs.variants[k]) break}
+    fs.variants[k]={name:name.replace("{k}",k),items}; fs.active=k; sel=null; changed(); $("#menuDlg").close(); toast(fs.variants[k].name+" angelegt")};
+  M.querySelector("#mVCopy").onclick=()=>newVar(JSON.parse(JSON.stringify(allItems())).map(i=>(i.id=nid(),i)),"Variante {k} (Kopie)");
+  M.querySelector("#mVNew").onclick=()=>newVar([],"Variante {k}");
+  M.querySelector("#mVEx").onclick=()=>newVar(freshFloorState(floorId()).variants.A.items,"Beispiel {k}");
+  M.querySelector("#mVDel").onclick=()=>{const b=M.querySelector("#mVDel"); if(b.dataset.armed){pushHist(); delete fs.variants[fs.active]; fs.active=Object.keys(fs.variants)[0]; sel=null; changed(); $("#menuDlg").close(); toast("Variante gel\u00f6scht \u2013 R\u00fcckg\u00e4ngig m\u00f6glich")} else {b.dataset.armed=1; b.textContent="Wirklich l\u00f6schen? Nochmals tippen"}};
+  M.querySelector("#mExp").onclick=()=>saveFile("kuechenplaner-schmiedeweg.json",JSON.stringify(S,null,1),"application/json");
+  M.querySelector("#mCsv").onclick=()=>saveFile("kosten-"+S.view+".csv",costCsv(),"text/csv");
+  M.querySelector("#mImp").onchange=e=>{const fl=e.target.files[0]; if(!fl) return; const fr=new FileReader(); fr.onload=()=>{try{const o=JSON.parse(fr.result); if(!((o.v===2||o.v===3)&&o.floors)&&!(o.v===1&&o.rooms)) throw 0; S=mergeLoaded(o); hist.length=0; redo.length=0; sel=null; changed(true); fit(); $("#menuDlg").close(); toast("Projekt geladen")}catch(err){toast("Datei ist keine K\u00fcchenplaner-Projektdatei")}}; fr.readAsText(fl)};
+  M.querySelector("#mText").onclick=()=>{const ta=M.querySelector("#mTA"); ta.hidden=false; ta.value=JSON.stringify(S); ta.focus(); ta.select()};
+  const cur=document.documentElement.getAttribute("data-theme")||"";
+  M.querySelectorAll("[data-th]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.th===cur)); b.onclick=()=>{if(b.dataset.th) document.documentElement.setAttribute("data-theme",b.dataset.th); else document.documentElement.removeAttribute("data-theme"); try{localStorage.setItem(LS_KEY+".theme",b.dataset.th)}catch(e){} draw(); openMenu()}});
+  if(!$("#menuDlg").open) $("#menuDlg").showModal();
+}
+function openMenuWithText(t){openMenu(); const ta=$("#mTA"); ta.hidden=false; ta.value=t; ta.select(); toast("Text markiert \u2013 bitte kopieren")}
+function costCsv(){const C=costs(); const q=s=>'"'+String(s).replace(/"/g,'""')+'"'; let t="Gruppe;Position;Breite cm;Tiefe cm;H\u00f6he cm;Vorhanden;Preis EUR;Preis PLN\n";
+  const num=v=>v.toFixed(2).replace(".",",");
+  C.lines.forEach(l=>l.items.forEach(it=>{const c=def(it); const p=itemPrice(it); t+=[q(l.grp),q((it.label?it.label+": ":"")+c.name),it.w,it.d,it.h,it.owned?"ja":"nein",num(p),num(p*S.kurs)].join(";")+"\n"}));
+  C.ex.forEach(e=>t+=[q("Nebenkosten"),q(e.name),"","","","",num(e.v),num(e.v*S.kurs)].join(";")+"\n"); t+=[q("Summe"),"","","","","",num(C.total),num(C.total*S.kurs)].join(";")+"\n"; return "\ufeff"+t}
+async function saveFile(name,data,type){
+  try{ if(window.claude&&window.claude.use){ const dl=await window.claude.use("downloads"); if(dl){ await dl.save({filename:name,data:new Blob([data],{type})}); toast("Datei gespeichert"); return } } }
+  catch(e){ if(e&&e.code==="declined"){toast("Speichern abgebrochen");return} }
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast("Download gestartet") }
+  catch(e){ openMenuWithText(data) }
+}
+
+/* ====================================================================
+   Rahmen: Ansichten, Varianten, Tabs, Mobile-Sheets
+   ==================================================================== */
+function renderRooms(){
+  $("#roomSel").innerHTML=FLOOR_IDS.map(fid=>`<optgroup label="${esc(FLOOR_GROUP[fid])}">${VIEWS.filter(v=>v.floor===fid).map(v=>{const f=buildFloor(fid); const a=f.areas.find(x=>x.id===v.id); return `<option value="${v.id}" ${v.id===S.view?"selected":""}>${esc(a?aLabel(a):v.label)}</option>`}).join("")}</optgroup>`).join("");
+}
+function renderVar(){const fs=fstate(); $("#varSel").innerHTML=Object.entries(fs.variants).map(([k,v])=>`<option value="${k}" ${k===fs.active?"selected":""}>${esc(v.name)}</option>`).join("")+`<option value="__new">+ Variante kopieren</option>`}
+$("#roomSel").onchange=e=>{S.view=e.target.value; sel=null; changed(true); fit()};
+$("#varSel").onchange=e=>{const fs=fstate(); if(e.target.value==="__new"){let k="A"; for(let i=0;i<26;i++){k=String.fromCharCode(65+i); if(!fs.variants[k]) break} pushHist(); fs.variants[k]={name:"Variante "+k,items:JSON.parse(JSON.stringify(allItems())).map(i=>(i.id=nid(),i))}; fs.active=k; toast("Variante "+k+" als Kopie angelegt")} else fs.active=e.target.value; sel=null; changed(true)};
+$("#undoBtn").onclick=undo; $("#redoBtn").onclick=redoF; $("#menuBtn").onclick=openMenu;
+$("#zIn").onclick=()=>zoomBy(1.25); $("#zOut").onclick=()=>zoomBy(0.8); $("#zFit").onclick=fit;
+document.querySelectorAll("[data-dlgclose]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+function showTab(t){$("#tabProps").setAttribute("aria-selected",String(t==="props")); $("#tabCost").setAttribute("aria-selected",String(t==="cost")); $("#propsPane").hidden=t!=="props"; $("#costPane").hidden=t!=="cost"}
+let sheet=null;
+$("#tabProps").onclick=()=>showTab("props"); $("#tabCost").onclick=()=>showTab("cost");
+const isMobile=()=>matchMedia("(max-width: 999px)").matches;
+function openSheet(which){sheet=which; $("#libPanel").classList.toggle("open",which==="lib"); $("#sidePanel").classList.toggle("open",which==="props"||which==="cost");
+  if(which==="props"||which==="cost") showTab(which);
+  $("#mLib").setAttribute("aria-pressed",String(which==="lib")); $("#mProps").setAttribute("aria-pressed",String(which==="props")); $("#mCost").setAttribute("aria-pressed",String(which==="cost")); $("#mPlan").setAttribute("aria-pressed",String(!which)); setTimeout(()=>{if(!which) draw()},0)}
+$("#mLib").onclick=()=>openSheet(sheet==="lib"?null:"lib"); $("#mProps").onclick=()=>openSheet(sheet==="props"?null:"props"); $("#mCost").onclick=()=>openSheet(sheet==="cost"?null:"cost"); $("#mPlan").onclick=()=>openSheet(null);
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>openSheet(null));
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,select,textarea")||document.querySelector("dialog[open]")) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault(); e.shiftKey?redoF():undo(); return}
+  const it=sel&&getItem(sel); if(!it) return; const st=e.shiftKey?10:1; let used=true;
+  if(e.key==="ArrowLeft"){pushHist(); it.x-=st} else if(e.key==="ArrowRight"){pushHist(); it.x+=st} else if(e.key==="ArrowUp"){pushHist(); it.y-=st} else if(e.key==="ArrowDown"){pushHist(); it.y+=st}
+  else if(e.key==="r"||e.key==="R"){rotate(it,e.shiftKey?-90:90); return} else if(e.key==="Delete"||e.key==="Backspace"){removeItem(it); return} else if(e.key==="Escape"){sel=null} else used=false;
+  if(used){e.preventDefault(); changed()}
+});
+let toastT; function toast(t){const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),2200)}
+function changed(libToo){ renderVar(); renderRooms(); draw(); renderProps(); renderCost(); if(libToo) renderLib(); updUndo(); scheduleSave(); }
+function renderAll(){renderRooms(); renderVar(); renderLib(); draw(); renderProps(); renderCost(); updUndo()}
+new ResizeObserver(()=>{ if(!svg.dataset.fitted){svg.dataset.fitted=1; fit()} else draw() }).observe(svg);
+
+async function fetchRate(manual){
+  try{ const r=await fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=PLN"); const j=await r.json(); const v=j&&j.rates&&j.rates.PLN; if(!(v>0)) throw 0;
+    S.kurs=Math.round(v*10000)/10000; S.kursDate=new Date(j.date).toLocaleDateString("de-DE"); S.kursManual=0; changed(true); if(manual) toast("Kurs aktualisiert: 1 \u20ac = "+S.kurs.toLocaleString("de-DE")+" z\u0142") }
+  catch(e){ if(manual) toast("Automatischer Abruf hier nicht m\u00f6glich \u2013 bitte Kurs von nbp.pl eintragen") }
+}
+/* Start */
+(function boot(){
+  try{const th=localStorage.getItem(LS_KEY+".theme"); if(th) document.documentElement.setAttribute("data-theme",th)}catch(e){}
+  const loc=loadLocal(); if(loc) S=mergeLoaded(loc);
+  renderAll(); setStatus(loc?"Gespeichert in diesem Browser":"Beispielplanung \u2013 \u00c4nderungen werden gespeichert");
+  setTimeout(initCloud,0);
+  setTimeout(()=>{ if(!S.kursManual) fetchRate(false) },1500);
+})();
+</script>
